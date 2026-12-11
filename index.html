@@ -1,0 +1,2994 @@
+<!DOCTYPE html>
+<html lang="nl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCADE EMPIRE - 100 Minigames &amp; VIP Mega-Game</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        arcade: ['Orbitron', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        :root {
+            --accent-primary: #8b5cf6;
+            --accent-secondary: #06b6d4;
+            --bg-main: #070b14;
+            --card-bg: rgba(15, 23, 42, 0.92);
+        }
+
+        /* Custom Arena Themes (Vrij te spelen bij Ultimate Pro+) */
+        body.theme-gold {
+            --accent-primary: #f59e0b;
+            --accent-secondary: #eab308;
+            --bg-main: #0c0a06;
+            --card-bg: rgba(28, 22, 12, 0.92);
+        }
+        body.theme-matrix {
+            --accent-primary: #10b981;
+            --accent-secondary: #22c55e;
+            --bg-main: #030d07;
+            --card-bg: rgba(6, 26, 15, 0.92);
+        }
+        body.theme-crimson {
+            --accent-primary: #f43f5e;
+            --accent-secondary: #fb7185;
+            --bg-main: #0f060a;
+            --card-bg: rgba(30, 11, 18, 0.92);
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: #f8fafc;
+            background-image: 
+                radial-gradient(circle at 12% 15%, color-mix(in srgb, var(--accent-primary) 16%, transparent) 0%, transparent 42%),
+                radial-gradient(circle at 88% 82%, color-mix(in srgb, var(--accent-secondary) 16%, transparent) 0%, transparent 42%);
+            min-height: 100vh;
+            transition: background-color 0.4s ease;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0b1120; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent-primary); }
+
+        .glow-accent { box-shadow: 0 0 22px color-mix(in srgb, var(--accent-primary) 35%, transparent); }
+        .glow-gold { box-shadow: 0 0 28px rgba(245, 158, 11, 0.45); }
+        .glow-emerald { box-shadow: 0 0 22px rgba(16, 185, 129, 0.35); }
+        .glow-rose { box-shadow: 0 0 22px rgba(244, 63, 94, 0.4); }
+
+        .game-card {
+            background: var(--card-bg);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .game-card:hover:not(.locked-card) {
+            transform: translateY(-4px) scale(1.02);
+            border-color: var(--accent-primary);
+            box-shadow: 0 12px 26px -6px color-mix(in srgb, var(--accent-primary) 40%, transparent);
+        }
+
+        #wheel-spinner {
+            transition: transform 3.4s cubic-bezier(0.17, 0.67, 0.14, 0.99);
+        }
+
+        @keyframes floatSpace {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(3deg); }
+        }
+        .float-anim { animation: floatSpace 3s ease-in-out infinite; }
+    </style>
+</head>
+<body class="antialiased selection:bg-purple-500 selection:text-white pb-24">
+
+    <!-- Toast Meldingen -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ========================================================= -->
+    <!-- TOP HEADER & LIVE STATUS                                  -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/90">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Merknaam & Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-600 via-indigo-600 to-cyan-500 flex items-center justify-center shadow-lg glow-accent">
+                    <i class="fa-solid fa-crown text-white text-xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-arcade font-black text-lg sm:text-xl tracking-wider bg-gradient-to-r from-white via-purple-200 to-cyan-300 bg-clip-text text-transparent">
+                            ARCADE EMPIRE
+                        </h1>
+                        <span class="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">LIVE</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">100 Dynamische Minigames • Timers &amp; Hoge Beloningen • VIP Mega-Game</p>
+                </div>
+            </div>
+
+            <!-- Live Status Badges -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <!-- Strafblokkade Badge -->
+                <div id="header-ban-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-950 border border-rose-500 text-rose-300 text-xs font-bold animate-pulse">
+                    <i class="fa-solid fa-ban"></i>
+                    <span>SPELBLOKKADE: <span id="header-ban-timer">48:00:00</span></span>
+                </div>
+
+                <!-- Actieve Lening Badge -->
+                <div id="header-loan-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-950/90 border border-amber-500/60 text-amber-300 text-xs font-bold cursor-pointer" onclick="switchTab('bank')">
+                    <i class="fa-solid fa-hand-holding-dollar"></i>
+                    <span>Schuld: €5 (<span id="header-loan-timer">7d</span>)</span>
+                </div>
+
+                <!-- 2x Booster Badge -->
+                <div id="header-booster-badge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-600/30 border border-purple-400 text-purple-200 text-xs font-bold animate-pulse">
+                    <i class="fa-solid fa-bolt"></i>
+                    <span>2X WINST: <span id="header-booster-timer">00:00</span></span>
+                </div>
+
+                <!-- Huidige Tier -->
+                <div id="header-tier-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-bold">
+                    <i class="fa-solid fa-user text-slate-400"></i>
+                    <span>Gratis</span>
+                </div>
+
+                <!-- Saldo -->
+                <div class="flex items-center gap-2 px-4 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-500/50 glow-emerald">
+                    <span class="text-emerald-400 text-[11px] font-bold uppercase tracking-wider">Saldo</span>
+                    <span id="header-balance" class="font-arcade font-black text-base sm:text-lg text-emerald-300">€10</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- HOOFD CONTAINER                                           -->
+    <!-- ========================================================= -->
+    <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+
+        <!-- Strafblokkade Waarschuwingsbanner -->
+        <section id="ban-alert-banner" class="hidden rounded-2xl bg-gradient-to-r from-rose-950 via-red-900/80 to-rose-950 border-2 border-rose-500 p-5 shadow-2xl glow-rose">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-400 flex items-center justify-center text-rose-300 text-2xl shrink-0">
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-arcade font-bold text-lg text-white">48-UURS STRAFBLOKKADE ACTIEF</h2>
+                        <p class="text-xs sm:text-sm text-rose-200 mt-1">
+                            Je hebt je lening van €3 niet binnen 1 week (€5 terugbetaling) afgelost. Je kunt gedurende <strong>48 uur</strong> geen enkele minigame of VIP Mega-Game spelen.
+                        </p>
+                    </div>
+                </div>
+                <div class="bg-black/50 border border-rose-500/50 rounded-xl px-4 py-2.5 text-center shrink-0">
+                    <div class="text-[10px] uppercase tracking-wider text-rose-300">Resterende Blokkade</div>
+                    <div id="banner-ban-countdown" class="font-arcade font-black text-xl text-white">47:59:59</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Daily Bonus & Lening Snelbalk -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <!-- Daily Bonus Kaart -->
+            <div class="lg:col-span-2 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950/70 to-slate-900 border border-indigo-500/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+                <div class="space-y-1.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                            <i class="fa-solid fa-calendar-day mr-1"></i> DAGELIJKSE BELONING
+                        </span>
+                        <span id="streak-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                            <i class="fa-solid fa-lock mr-1"></i> Streak vergrendeld (Vereist Pro)
+                        </span>
+                    </div>
+                    <h2 class="text-base sm:text-lg font-bold text-white" id="daily-title">
+                        Daily Bonus: Ontvang elke 24 uur gratis speelgeld!
+                    </h2>
+                    <p class="text-xs text-slate-300" id="daily-formula-text">
+                        Vandaag beschikbaar: <strong class="text-emerald-400">€3</strong> (Koop <strong>Pro</strong> voor +€1 extra per online streak-dag).
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <div class="px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-800 text-center">
+                        <div class="text-[10px] uppercase text-slate-400 font-bold">Streak</div>
+                        <div class="font-arcade font-bold text-sm text-orange-400" id="streak-days-display">Uit</div>
+                    </div>
+
+                    <button id="btn-claim-daily" onclick="claimDailyBonus()" class="px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-lg transition transform active:scale-95 flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-gift"></i>
+                        <span id="btn-claim-daily-text">Claim €3</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Krediet & Noodlening Kaart -->
+            <div class="rounded-2xl bg-slate-900/95 border border-slate-800 p-4 sm:p-5 flex flex-col justify-between gap-3 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-building-columns"></i> Arcade Kredietbank
+                    </span>
+                    <span id="loan-status-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">Geen lening</span>
+                </div>
+                <p id="loan-info-short" class="text-xs text-slate-400">
+                    Geen geld meer (onder €1)? Leen <strong>€3</strong> en betaal binnen 7 dagen <strong>€5</strong> terug.
+                </p>
+                <div id="loan-action-area">
+                    <button id="btn-quick-loan" onclick="takeLoan()" class="w-full py-2.5 rounded-xl font-bold text-xs bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition cursor-pointer">
+                        Vraag €3 Noodlening Aan
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- HOOFD NAVIGATIE TABS                                      -->
+        <!-- ========================================================= -->
+        <nav class="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+            <button onclick="switchTab('games')" id="tab-games" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 bg-purple-600 text-white shadow-lg transition cursor-pointer">
+                <i class="fa-solid fa-gamepad"></i>
+                <span>100 Minigames</span>
+                <span id="tab-games-count" class="px-2 py-0.5 text-[11px] rounded-full bg-black/30">1/100</span>
+            </button>
+
+            <button onclick="switchTab('megagame')" id="tab-megagame" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 bg-slate-900 text-amber-300 hover:bg-slate-800 border border-amber-500/40 transition cursor-pointer">
+                <i class="fa-solid fa-rocket text-amber-400"></i>
+                <span>VIP Mega-Game</span>
+                <span id="tab-megagame-lock" class="px-2 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300">VIP</span>
+            </button>
+
+            <button onclick="switchTab('tiers')" id="tab-tiers" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer">
+                <i class="fa-solid fa-crown text-amber-400"></i>
+                <span>7 Account Tiers</span>
+            </button>
+
+            <button onclick="switchTab('extras')" id="tab-extras" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer">
+                <i class="fa-solid fa-sack-dollar text-emerald-400"></i>
+                <span>5 Geldfuncties</span>
+                <span id="tab-extras-count" class="px-2 py-0.5 text-[11px] rounded-full bg-emerald-500/20 text-emerald-300">0/5</span>
+            </button>
+
+            <button onclick="switchTab('gamefun')" id="tab-gamefun" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer">
+                <i class="fa-solid fa-trophy text-cyan-400"></i>
+                <span>3 Spel-Extra's</span>
+                <span id="tab-gamefun-count" class="px-2 py-0.5 text-[11px] rounded-full bg-cyan-500/20 text-cyan-300">0/3</span>
+            </button>
+
+            <button onclick="switchTab('bank')" id="tab-bank" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer">
+                <i class="fa-solid fa-landmark text-rose-400"></i>
+                <span>Bank &amp; Lening</span>
+            </button>
+        </nav>
+
+        <!-- ========================================================= -->
+        <!-- TAB 1: 100 MINIGAMES (€1 INZET, VARIABELE BELONINGEN)     -->
+        <!-- ========================================================= -->
+        <section id="view-games" class="space-y-5">
+            <!-- Zoek & Filter -->
+            <div class="flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="game-search" oninput="renderGamesGrid()" placeholder="Zoek op naam, nummer of spelsoort (bijv. #1, Rekenen, Blackjack, Kluis, Bom)..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-purple-500">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <select id="game-filter-status" onchange="renderGamesGrid()" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-purple-500">
+                        <option value="all">Alle 100 Spellen</option>
+                        <option value="unlocked">Alleen Vrijgespeeld</option>
+                        <option value="high_reward">💎 Hoge Beloning (€5 - €12)</option>
+                        <option value="locked">Alleen Vergrendeld</option>
+                    </select>
+                    <select id="game-filter-category" onchange="renderGamesGrid()" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-200 focus:outline-none focus:border-purple-500">
+                        <option value="all">Alle Categorieën</option>
+                        <option value="Snelheid">⏱️ Snelheid &amp; Timer</option>
+                        <option value="Brein">🧠 Brein &amp; Rekenen</option>
+                        <option value="Strategie">♠️ Strategie &amp; Puzzel</option>
+                        <option value="Actie">🎯 Actie &amp; Precisie</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Inzet & Variabele Winst Uitleg -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 px-1">
+                <span>🎟️ Inzet per potje: <strong class="text-rose-400">-€1</strong> • 🏆 Uitbetaling bij winst: <strong class="text-emerald-400">€2 t/m €12</strong> per spel (en <strong class="text-amber-400">2x</strong> met Booster!)</span>
+                <span>Gewonnen potjes: <strong id="total-wins-display" class="text-white">0</strong></span>
+            </div>
+
+            <!-- 100 Spellen Grid -->
+            <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 2: DE GROTE VIP MEGA-GAME (ULTIMATE PRO+ VIP - €99.999)-->
+        <!-- ========================================================= -->
+        <section id="view-megagame" class="hidden space-y-6">
+            <div id="megagame-locked-screen" class="rounded-3xl bg-gradient-to-br from-slate-900 via-amber-950/40 to-slate-950 border-2 border-amber-500/50 p-8 sm:p-12 text-center space-y-5 shadow-2xl glow-gold">
+                <div class="w-20 h-20 rounded-3xl bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center mx-auto text-4xl text-amber-300 shadow-lg">
+                    <i class="fa-solid fa-gem"></i>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold uppercase tracking-widest border border-amber-400/40">
+                    EXCLUSIEF VOOR ULTIMATE PRO+ VIP (€99.999)
+                </span>
+                <h2 class="font-arcade font-black text-2xl sm:text-4xl text-white">
+                    GALACTIC REACTOR: MEGA HEIST
+                </h2>
+                <p class="max-w-2xl mx-auto text-sm sm:text-base text-slate-300 leading-relaxed">
+                    Speel deze enorme VIP Mega-Game vrij om gigantische geldbedragen (€5.000 tot €500.000+ per minuut!) te verdienen. Koop krachtige laser-upgrades, automatische mijnbouw-drones, kwantum-multipliers en zeldzame luxe artefacten in de in-game VIP winkel!
+                </p>
+                <div class="pt-2">
+                    <button onclick="switchTab('tiers')" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-arcade font-black text-sm sm:text-base shadow-xl transition transform active:scale-95 cursor-pointer">
+                        Bekijk Ultimate Pro+ VIP (€99.999)
+                    </button>
+                </div>
+            </div>
+
+            <div id="megagame-active-screen" class="hidden space-y-6">
+                <div class="rounded-3xl bg-gradient-to-r from-slate-950 via-amber-950/40 to-slate-950 border-2 border-amber-500/60 p-5 sm:p-6 shadow-2xl glow-gold">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded bg-amber-500 text-slate-950 font-arcade font-black text-[10px]">VIP MEGA-GAME</span>
+                                <span class="text-xs text-amber-300 font-bold">Onbeperkte VIP Toegang</span>
+                            </div>
+                            <h2 class="font-arcade font-black text-xl sm:text-2xl text-white mt-1">
+                                GALACTIC REACTOR: MEGA HEIST
+                            </h2>
+                            <p class="text-xs text-slate-300 mt-0.5">
+                                Klik op de Kwantum-Reactor &amp; vernietig Gouden Asteroïden om duizenden euro's direct op je saldo te storten!
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5 text-center">
+                            <div class="bg-black/60 border border-amber-500/30 rounded-2xl px-3.5 py-2.5">
+                                <div class="text-[10px] text-slate-400 uppercase">Per Klik</div>
+                                <div id="vip-stat-click" class="font-arcade font-bold text-sm sm:text-base text-amber-400">€250</div>
+                            </div>
+                            <div class="bg-black/60 border border-cyan-500/30 rounded-2xl px-3.5 py-2.5">
+                                <div class="text-[10px] text-slate-400 uppercase">Drones / Sec</div>
+                                <div id="vip-stat-auto" class="font-arcade font-bold text-sm sm:text-base text-cyan-400">€0/s</div>
+                            </div>
+                            <div class="bg-black/60 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5">
+                                <div class="text-[10px] text-slate-400 uppercase">Multiplier</div>
+                                <div id="vip-stat-mult" class="font-arcade font-bold text-sm sm:text-base text-emerald-400">1x</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-7 rounded-3xl bg-slate-950 border border-slate-800 p-6 flex flex-col items-center justify-between relative overflow-hidden min-h-[430px]">
+                        <div class="w-full flex items-center justify-between text-xs z-10">
+                            <span class="text-slate-400">Totale VIP Opbrengst: <strong id="vip-session-earned" class="text-emerald-400 font-arcade">€0</strong></span>
+                            <span id="vip-equipped-items-badges" class="flex gap-1"></span>
+                        </div>
+
+                        <button id="vip-bonus-asteroid" onclick="hitBonusAsteroid()" class="hidden absolute top-16 right-8 z-20 px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-arcade font-black text-xs shadow-xl animate-bounce cursor-pointer">
+                            ☄️ MEGA KLUIS! (+€<span id="vip-asteroid-val">5000</span>)
+                        </button>
+
+                        <div class="my-6 relative flex items-center justify-center">
+                            <div class="w-52 h-52 sm:w-60 sm:h-60 rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center animate-pulse">
+                                <button id="vip-reactor-btn" onclick="mineVipReactor()" class="w-40 h-40 sm:w-48 sm:h-48 rounded-full bg-gradient-to-br from-amber-400 via-orange-500 to-purple-700 border-4 border-amber-200 shadow-2xl glow-gold flex flex-col items-center justify-center text-white transition transform active:scale-90 cursor-pointer select-none float-anim">
+                                    <span class="text-4xl sm:text-5xl mb-1">💎</span>
+                                    <span class="font-arcade font-black text-xs sm:text-sm tracking-wider">MINE REACTOR</span>
+                                    <span id="vip-btn-gain-label" class="font-arcade font-bold text-xs text-amber-200 mt-1">+€250</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2 z-10">
+                            <div class="flex justify-between text-xs font-bold">
+                                <span class="text-amber-300"><i class="fa-solid fa-fire-flame-curved mr-1"></i> Reactor Overcharge (Jackpot Burst)</span>
+                                <span id="vip-charge-pct" class="text-white">0%</span>
+                            </div>
+                            <div class="w-full h-3 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
+                                <div id="vip-charge-bar" class="h-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 w-0 transition-all duration-150"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-400">Bij 100% ontploft de reactor in een gouden regen van <strong class="text-emerald-400">25x je klikwaarde</strong>!</p>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 rounded-3xl bg-slate-900 border border-slate-800 p-5 flex flex-col justify-between space-y-4 max-h-[560px] overflow-y-auto">
+                        <div>
+                            <h3 class="font-arcade font-bold text-base text-amber-400 flex items-center gap-2">
+                                <i class="fa-solid fa-cart-shopping"></i> VIP Mega-Game Upgrades &amp; Luxe
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-0.5">Investeer je geld om jezelf extreem sterk te maken in deze game!</p>
+                        </div>
+
+                        <div id="vip-upgrades-list" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 3: 7 ACCOUNT TIERS & WINKEL                           -->
+        <!-- ========================================================= -->
+        <section id="view-tiers" class="hidden space-y-6">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-crown text-amber-400"></i> Kies jouw Account Tier (7 Niveaus)
+                    </h2>
+                    <p class="text-sm text-slate-400 mt-1">
+                        Van Gratis tot <strong>Ultimate Pro+ VIP (€99.999)</strong> waarmee je alle 100 games, hogere beloningen, alle extra functies én de VIP Mega-Game vrijspeelt!
+                    </p>
+                </div>
+                <div class="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm">
+                    Beschikbaar Saldo: <span id="shop-balance-display" class="font-arcade font-bold text-emerald-400 text-base">€10</span>
+                </div>
+            </div>
+
+            <div id="tiers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 4: 5 EXTRA GELD FUNCTIES                              -->
+        <!-- ========================================================= -->
+        <section id="view-extras" class="hidden space-y-6">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-sack-dollar text-emerald-400"></i> 5 Extra Functies om Geld te Verdienen
+                </h2>
+                <p class="text-sm text-slate-400 mt-1">
+                    Ontgrendel krachtige geldbronnen: <strong>Pro+</strong> (1 functie), <strong>Ultimate</strong> (2 functies), <strong>Ultimate Pro</strong> (3 functies) en <strong>Ultimate Pro+ / VIP</strong> (alle 5 functies).
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- FUNCTIE 1: VIP GELUKSRAD -->
+                <div id="extra-card-1" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-bold border border-purple-500/30">Functie #1 • Vereist Pro+</span>
+                            <span id="extra-status-1" class="text-xs font-bold text-rose-400"><i class="fa-solid fa-lock"></i> Vergrendeld</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">🎡 VIP Geluksrad</h3>
+                        <p class="text-xs text-slate-400 mt-1">Draai elke 30 seconden aan het rad en win direct tussen €5 en €50!</p>
+                    </div>
+
+                    <div class="my-5 flex flex-col items-center justify-center">
+                        <div class="relative w-44 h-44 flex items-center justify-center">
+                            <div class="absolute -top-2 z-20 text-amber-400 text-2xl drop-shadow">▼</div>
+                            <div id="wheel-spinner" class="w-40 h-40 rounded-full border-4 border-purple-400 shadow-xl flex items-center justify-center relative overflow-hidden"
+                                 style="background: conic-gradient(#10b981 0deg 60deg, #6366f1 60deg 120deg, #f59e0b 120deg 180deg, #ec4899 180deg 240deg, #06b6d4 240deg 300deg, #8b5cf6 300deg 360deg);">
+                                <div class="w-12 h-12 rounded-full bg-slate-950 border-2 border-white flex items-center justify-center font-arcade font-bold text-xs text-white z-10">SPIN</div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 flex-wrap justify-center mt-3 text-[11px] font-bold">
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">€5</span>
+                            <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">€10</span>
+                            <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">€50 JACKPOT</span>
+                            <span class="px-2 py-0.5 rounded bg-pink-500/20 text-pink-300">€15</span>
+                            <span class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">€25</span>
+                        </div>
+                    </div>
+
+                    <button onclick="spinLuckyWheel()" class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg transition cursor-pointer">
+                        Draai aan het Rad!
+                    </button>
+                </div>
+
+                <!-- FUNCTIE 2: PASSIEF INKOMEN GENERATOR -->
+                <div id="extra-card-2" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 text-xs font-bold border border-cyan-500/30">Functie #2 • Vereist Ultimate</span>
+                            <span id="extra-status-2" class="text-xs font-bold text-rose-400"><i class="fa-solid fa-lock"></i> Vergrendeld</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">⚡ Passief Inkomen Generator</h3>
+                        <p class="text-xs text-slate-400 mt-1">Genereert automatisch +€2 per 4 seconden in je kluis (max. €250 opslag).</p>
+                    </div>
+
+                    <div class="my-6 bg-slate-950/90 border border-slate-800 rounded-2xl p-5 text-center space-y-2">
+                        <div class="text-xs uppercase tracking-wider text-slate-400">Opgebouwde Kluis</div>
+                        <div id="passive-vault-amount" class="font-arcade font-black text-4xl text-cyan-400">€0</div>
+                        <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden mt-2">
+                            <div id="passive-progress-bar" class="bg-cyan-400 h-full w-0 transition-all duration-300"></div>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Elke 4 sec +€2 automatisch erbij</p>
+                    </div>
+
+                    <button onclick="claimPassiveIncome()" class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 shadow-lg transition cursor-pointer">
+                        Inkomsten Uitbetalen
+                    </button>
+                </div>
+
+                <!-- FUNCTIE 3: MYSTERY BOX -->
+                <div id="extra-card-3" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30">Functie #3 • Vereist Ultimate Pro</span>
+                            <span id="extra-status-3" class="text-xs font-bold text-rose-400"><i class="fa-solid fa-lock"></i> Vergrendeld</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">🎁 VIP Mystery Box</h3>
+                        <p class="text-xs text-slate-400 mt-1">Kies één van de 3 gouden kisten voor €25 tot €150 (cooldown: 45 sec).</p>
+                    </div>
+
+                    <div class="my-6 grid grid-cols-3 gap-3">
+                        <button onclick="openMysteryBox(0)" class="p-4 rounded-2xl bg-slate-950 border border-amber-500/30 hover:border-amber-400 hover:bg-amber-500/10 transition flex flex-col items-center gap-2 cursor-pointer">
+                            <span class="text-3xl">📦</span>
+                            <span class="text-xs font-bold text-amber-300">Kist A</span>
+                        </button>
+                        <button onclick="openMysteryBox(1)" class="p-4 rounded-2xl bg-slate-950 border border-amber-500/30 hover:border-amber-400 hover:bg-amber-500/10 transition flex flex-col items-center gap-2 cursor-pointer">
+                            <span class="text-3xl">🎁</span>
+                            <span class="text-xs font-bold text-amber-300">Kist B</span>
+                        </button>
+                        <button onclick="openMysteryBox(2)" class="p-4 rounded-2xl bg-slate-950 border border-amber-500/30 hover:border-amber-400 hover:bg-amber-500/10 transition flex flex-col items-center gap-2 cursor-pointer">
+                            <span class="text-3xl">🧰</span>
+                            <span class="text-xs font-bold text-amber-300">Kist C</span>
+                        </button>
+                    </div>
+                    <div id="mystery-box-cooldown-text" class="text-center text-xs text-emerald-400 font-semibold">
+                        Klaar om te openen! Klik op een kist.
+                    </div>
+                </div>
+
+                <!-- FUNCTIE 4 & 5 -->
+                <div class="space-y-6">
+                    <!-- FUNCTIE 4: 2X WINST BOOSTER -->
+                    <div id="extra-card-4" class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold border border-rose-500/30">Functie #4 • Vereist Ultimate Pro+</span>
+                            <span id="extra-status-4" class="text-xs font-bold text-rose-400"><i class="fa-solid fa-lock"></i> Vergrendeld</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">🚀 2x Minigame Winst Booster</h3>
+                        <p class="text-xs text-slate-400 mt-1 mb-4">Activeer 2 minuten lang dubbele uitbetaling op alle 100 minigames (€4 t/m €24 per winst)!</p>
+                        <button onclick="activateDoubleBooster()" class="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 shadow-lg transition cursor-pointer">
+                            Activeer 2x Booster (2 Minuten)
+                        </button>
+                    </div>
+
+                    <!-- FUNCTIE 5: VIP ARCADE COIN BEURS -->
+                    <div id="extra-card-5" class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">Functie #5 • Vereist Ultimate Pro+</span>
+                            <span id="extra-status-5" class="text-xs font-bold text-rose-400"><i class="fa-solid fa-lock"></i> Vergrendeld</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">📈 VIP Arcade Coin Beurs</h3>
+                        <p class="text-xs text-slate-400 mt-1 mb-3">Investeer €50 in Arcade Coin en cash uit op de piek voordat de koers crasht!</p>
+                        
+                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between mb-3">
+                            <div>
+                                <div class="text-[11px] text-slate-400">Huidige Waarde Inzet (€50):</div>
+                                <div id="crypto-current-val" class="font-arcade font-bold text-xl text-emerald-400">€50.00</div>
+                            </div>
+                            <div id="crypto-multiplier" class="px-2.5 py-1 rounded-lg bg-slate-900 text-xs font-bold text-slate-300">1.00x</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button id="btn-crypto-invest" onclick="startCryptoTrade()" class="py-2.5 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+                                Investeer €50
+                            </button>
+                            <button id="btn-crypto-cashout" onclick="cashoutCryptoTrade()" disabled class="py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-500 transition cursor-not-allowed">
+                                Cash Out!
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 5: 3 EXTRA SPEL-GERELATEERDE FUNCTIES                 -->
+        <!-- ========================================================= -->
+        <section id="view-gamefun" class="hidden space-y-6">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-cyan-400"></i> 3 Extra Spel- &amp; Arcade Functies
+                </h2>
+                <p class="text-sm text-slate-400 mt-1">
+                    Ontgrendel leuke game-extra's voor prestige en stijl: <strong>Ultimate</strong> (1e functie: Trophy Kamer), <strong>Ultimate Pro</strong> (2e functie: Arcade Huisdier), en <strong>Ultimate Pro+</strong> (alle 3 functies: Arena Skins &amp; Thema's).
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- SPEL-EXTRA 1: TROPHY KAMER & BADGES -->
+                <div id="gamefun-card-1" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 text-xs font-bold border border-indigo-500/30">Spel-Extra #1 • Ultimate</span>
+                            <span id="gamefun-status-1" class="text-xs font-bold text-rose-400"><i class="fa-solid fa-lock"></i> Vergrendeld</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">🏆 Trophy Kamer &amp; Prestaties</h3>
+                        <p class="text-xs text-slate-400 mt-1">Behaal mijlpalen in de minigames en verzamel glanzende Arcade Bekers!</p>
+                    </div>
+
+                    <div id="trophies-list" class="space-y-2.5"></div>
+                </div>
+
+                <!-- SPEL-EXTRA 2: ARCADE HUISDIER / CYBER-PET -->
+                <div id="gamefun-card-2" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30">Spel-Extra #2 • Ultimate Pro</span>
+                            <span id="gamefun-status-2" class="text-xs font-bold text-rose-400"><i class="fa-solid fa-lock"></i> Vergrendeld</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">🐉 Arcade Mascotte (Cyber-Pet)</h3>
+                        <p class="text-xs text-slate-400 mt-1">Verzorg je eigen digitale mascotte die met je meereist en XP verdient bij elke overwinning!</p>
+                    </div>
+
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-5 text-center space-y-3">
+                        <div id="pet-avatar" class="text-6xl float-anim">🐉</div>
+                        <div>
+                            <div id="pet-name" class="font-arcade font-bold text-base text-amber-300">Cyber Draak</div>
+                            <div id="pet-level-text" class="text-xs text-slate-400">Level 1 • XP: 0 / 100</div>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden">
+                            <div id="pet-xp-bar" class="h-full bg-gradient-to-r from-amber-400 to-purple-500 w-0 transition-all"></div>
+                        </div>
+                        <div class="flex justify-center gap-2 pt-1">
+                            <button onclick="selectPet('🐉', 'Cyber Draak')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs cursor-pointer">🐉 Draak</button>
+                            <button onclick="selectPet('🦊', 'Neon Vos')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs cursor-pointer">🦊 Vos</button>
+                            <button onclick="selectPet('🤖', 'Robo-Bot')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs cursor-pointer">🤖 Bot</button>
+                        </div>
+                    </div>
+
+                    <button onclick="feedAndTrainPet()" class="w-full py-3 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-purple-600 hover:from-amber-400 hover:to-purple-500 text-white shadow-lg transition cursor-pointer">
+                        🍖 Voed &amp; Train Mascotte (+25 XP)
+                    </button>
+                </div>
+
+                <!-- SPEL-EXTRA 3: CUSTOM ARENA SKINS & THEMA'S -->
+                <div id="gamefun-card-3" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">Spel-Extra #3 • Ultimate Pro+</span>
+                            <span id="gamefun-status-3" class="text-xs font-bold text-rose-400"><i class="fa-solid fa-lock"></i> Vergrendeld</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">🎨 Custom Arena Skins &amp; Thema's</h3>
+                        <p class="text-xs text-slate-400 mt-1">Verander het volledige kleurenschema van Arcade Empire naar jouw favoriete VIP stijl!</p>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <button onclick="applyArenaTheme('default')" class="w-full p-3.5 rounded-xl bg-slate-950 border border-purple-500/40 hover:border-purple-400 flex items-center justify-between text-left cursor-pointer">
+                            <div>
+                                <div class="font-bold text-sm text-purple-300">🌌 Neon Cyber (Standaard)</div>
+                                <div class="text-[11px] text-slate-400">Diepblauw met paarse &amp; cyaan neon</div>
+                            </div>
+                            <span class="w-5 h-5 rounded-full bg-purple-600"></span>
+                        </button>
+
+                        <button onclick="applyArenaTheme('gold')" class="w-full p-3.5 rounded-xl bg-slate-950 border border-amber-500/40 hover:border-amber-400 flex items-center justify-between text-left cursor-pointer">
+                            <div>
+                                <div class="font-bold text-sm text-amber-300">👑 Gouden Keizer</div>
+                                <div class="text-[11px] text-slate-400">Luxe zwart &amp; koninklijk goud</div>
+                            </div>
+                            <span class="w-5 h-5 rounded-full bg-amber-500"></span>
+                        </button>
+
+                        <button onclick="applyArenaTheme('matrix')" class="w-full p-3.5 rounded-xl bg-slate-950 border border-emerald-500/40 hover:border-emerald-400 flex items-center justify-between text-left cursor-pointer">
+                            <div>
+                                <div class="font-bold text-sm text-emerald-300">💻 Hacker Matrix</div>
+                                <div class="text-[11px] text-slate-400">Donker terminal groen</div>
+                            </div>
+                            <span class="w-5 h-5 rounded-full bg-emerald-500"></span>
+                        </button>
+
+                        <button onclick="applyArenaTheme('crimson')" class="w-full p-3.5 rounded-xl bg-slate-950 border border-rose-500/40 hover:border-rose-400 flex items-center justify-between text-left cursor-pointer">
+                            <div>
+                                <div class="font-bold text-sm text-rose-300">🔥 Crimson Inferno</div>
+                                <div class="text-[11px] text-slate-400">Robijnrood &amp; vurige accenten</div>
+                            </div>
+                            <span class="w-5 h-5 rounded-full bg-rose-500"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TAB 6: ARCADE BANK & LENINGSSYSTEEM                       -->
+        <!-- ========================================================= -->
+        <section id="view-bank" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Noodlening Paneel -->
+                <div class="rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 text-xl">
+                            <i class="fa-solid fa-hand-holding-dollar"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-lg text-white">€3 Noodlening</h3>
+                            <p class="text-xs text-slate-400">Voor spelers met minder dan €1 op hun rekening</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2 text-xs text-slate-300">
+                        <div class="flex justify-between">
+                            <span>Leenbedrag direct op saldo:</span>
+                            <strong class="text-emerald-400">+€3</strong>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Terug te betalen bedrag:</span>
+                            <strong class="text-rose-400">€5</strong>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Maximale looptijd:</span>
+                            <strong class="text-amber-300">7 dagen (1 week)</strong>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Boete bij te laat terugbetalen:</span>
+                            <strong class="text-rose-400">48 uur geen spellen spelen</strong>
+                        </div>
+                    </div>
+
+                    <div id="bank-loan-controls" class="space-y-3"></div>
+                </div>
+
+                <!-- Spelregels & Tarieven Overzicht -->
+                <div class="rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+                    <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                        <i class="fa-solid fa-scale-balanced text-cyan-400"></i> Spelregels &amp; Financiën
+                    </h3>
+                    <ul class="space-y-3 text-xs sm:text-sm text-slate-300">
+                        <li class="flex items-start gap-2.5">
+                            <i class="fa-solid fa-coins text-emerald-400 mt-1"></i>
+                            <span><strong>Startkapitaal:</strong> Elke speler begint met <strong>€10</strong> op zijn account.</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <i class="fa-solid fa-ticket text-rose-400 mt-1"></i>
+                            <span><strong>Inzet &amp; Variabele Beloning:</strong> Elk potje kost <strong>€1</strong> inzet. Afhankelijk van het spel win je <strong>€2, €3, €5, €8 of €12</strong>!</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <i class="fa-solid fa-stopwatch text-cyan-400 mt-1"></i>
+                            <span><strong>Echte Timers:</strong> Tijdsgebonden spellen hebben een live countdown-balk. Is de tijd op? Dan verlies je!</span>
+                        </li>
+                        <li class="flex items-start gap-2.5">
+                            <i class="fa-solid fa-ban text-rose-500 mt-1"></i>
+                            <span><strong>Lening &amp; Blokkade:</strong> Als je een lening van €3 niet binnen 7 dagen met €5 aflost, wordt je speelaccount automatisch voor 48 uur geblokkeerd.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="pt-8 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <p>ARCADE EMPIRE • Alle voortgang, saldo's, leningen en upgrades worden veilig opgeslagen.</p>
+            <button onclick="openResetModal()" class="text-rose-400 hover:text-rose-300 underline cursor-pointer">
+                Account Opnieuw Starten (€10)
+            </button>
+        </footer>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- MODALE GAME ARENA (MET LIVE TIMER BALK & 12 GAME ENGINES) -->
+    <!-- ========================================================= -->
+    <div id="game-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-purple-500/50 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl glow-accent">
+            <!-- Modal Header -->
+            <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span id="modal-game-icon" class="text-2xl">🎮</span>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span id="modal-game-number" class="text-xs font-arcade font-bold text-purple-400">#1</span>
+                            <h3 id="modal-game-title" class="font-bold text-white text-base sm:text-lg">Minigame Titel</h3>
+                        </div>
+                        <p id="modal-game-subtitle" class="text-xs text-slate-400">Inzet: €1 • Winst: €2</p>
+                    </div>
+                </div>
+                <button onclick="closeGameModal()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-500/20 hover:text-rose-400 text-slate-300 flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Visuele Countdown Timer Balk (Zichtbaar bij alle spellen op tijd) -->
+            <div id="modal-timer-wrapper" class="hidden bg-slate-950/95 px-5 py-2.5 border-b border-slate-800 space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-bold">
+                    <span class="text-slate-300 flex items-center gap-1.5">
+                        <i class="fa-solid fa-stopwatch text-amber-400"></i> Resterende Tijd
+                    </span>
+                    <span id="modal-timer-text" class="font-arcade font-black text-sm text-emerald-400">12.0s</span>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div id="modal-timer-bar" class="h-full bg-emerald-500 w-full transition-all duration-75"></div>
+                </div>
+            </div>
+
+            <!-- Modal Speelveld -->
+            <div id="modal-game-body" class="p-6 min-h-[320px] flex flex-col items-center justify-center text-center"></div>
+
+            <!-- Modal Footer -->
+            <div class="bg-slate-950/80 px-5 py-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+                <span id="modal-game-category">Categorie: Snelheid</span>
+                <span class="text-emerald-400 font-bold" id="modal-reward-badge">Inzet €1 • Uitbetaling €2</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal voor Reset -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-rotate-left"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white">Nieuw Account Starten?</h3>
+            <p class="text-xs text-slate-400">Weet je zeker dat je opnieuw wilt beginnen op het Gratis account met €10 startgeld?</p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer">Annuleren</button>
+                <button onclick="confirmReset()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs cursor-pointer">Ja, Opnieuw Starten</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JAVASCRIPT APPLICATIE LOGICA                              -->
+    <!-- ========================================================= -->
+    <script>
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        const WEEK_MS = 7 * DAY_MS;
+        const BAN_MS = 48 * 60 * 60 * 1000;
+
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // =========================================================================
+        // 1. DEFINITIE VAN DE 7 ACCOUNT TIERS
+        // =========================================================================
+        const TIERS = [
+            {
+                id: 0,
+                name: "Gratis",
+                price: 0,
+                gamesUnlocked: 1,
+                streakUnlocked: false,
+                moneyFeatures: 0,
+                gameFeatures: 0,
+                vipMegaGame: false,
+                badgeColor: "text-slate-300",
+                borderColor: "border-slate-700",
+                bgGradient: "from-slate-900 to-slate-900",
+                icon: "fa-user",
+                perks: [
+                    "1 minigame vrijgespeeld (#1)",
+                    "€10 startgeld inbegrepen",
+                    "Basis Daily Bonus (€3 per 24u)",
+                    "0 extra geldfuncties & 0 spel-extra's"
+                ]
+            },
+            {
+                id: 1,
+                name: "Pro",
+                price: 39,
+                gamesUnlocked: 10,
+                streakUnlocked: true,
+                moneyFeatures: 0,
+                gameFeatures: 0,
+                vipMegaGame: false,
+                badgeColor: "text-cyan-400",
+                borderColor: "border-cyan-500/50",
+                bgGradient: "from-slate-900 via-cyan-950/30 to-slate-900",
+                icon: "fa-bolt",
+                perks: [
+                    "10 minigames vrijgespeeld (#1 t/m #10)",
+                    "Speelt de Online Streak vrij!",
+                    "Daily Bonus: €3 + streak dagen (dag 7 = €10)"
+                ]
+            },
+            {
+                id: 2,
+                name: "Pro+",
+                price: 99,
+                gamesUnlocked: 25,
+                streakUnlocked: true,
+                moneyFeatures: 1,
+                gameFeatures: 0,
+                vipMegaGame: false,
+                badgeColor: "text-purple-400",
+                borderColor: "border-purple-500/50",
+                bgGradient: "from-slate-900 via-purple-950/30 to-slate-900",
+                icon: "fa-star",
+                perks: [
+                    "25 minigames vrijgespeeld (#1 t/m #25)",
+                    "Spellen met hogere beloningen (€3 - €5)",
+                    "+1 Geldfunctie: VIP Geluksrad"
+                ]
+            },
+            {
+                id: 3,
+                name: "Ultimate",
+                price: 199,
+                gamesUnlocked: 50,
+                streakUnlocked: true,
+                moneyFeatures: 2,
+                gameFeatures: 1,
+                vipMegaGame: false,
+                badgeColor: "text-indigo-400",
+                borderColor: "border-indigo-500/60",
+                bgGradient: "from-slate-900 via-indigo-950/40 to-slate-900",
+                icon: "fa-gem",
+                perks: [
+                    "50 minigames vrijgespeeld (#1 t/m #50)",
+                    "2 Geldfuncties: Geluksrad + Passief Inkomen",
+                    "+1 Spel-Extra: Trophy Kamer & Badges"
+                ]
+            },
+            {
+                id: 4,
+                name: "Ultimate Pro",
+                price: 999,
+                gamesUnlocked: 75,
+                streakUnlocked: true,
+                moneyFeatures: 3,
+                gameFeatures: 2,
+                vipMegaGame: false,
+                badgeColor: "text-amber-400",
+                borderColor: "border-amber-500/60",
+                bgGradient: "from-slate-900 via-amber-950/30 to-slate-900",
+                icon: "fa-fire",
+                perks: [
+                    "75 minigames vrijgespeeld (#1 t/m #75)",
+                    "3 Geldfuncties: + VIP Mystery Box",
+                    "2 Spel-Extra's: + Arcade Huisdier (Cyber-Pet)"
+                ]
+            },
+            {
+                id: 5,
+                name: "Ultimate Pro+",
+                price: 1999,
+                gamesUnlocked: 100,
+                streakUnlocked: true,
+                moneyFeatures: 5,
+                gameFeatures: 3,
+                vipMegaGame: false,
+                badgeColor: "text-emerald-400",
+                borderColor: "border-emerald-400",
+                bgGradient: "from-slate-900 via-emerald-950/40 to-slate-900",
+                icon: "fa-crown",
+                perks: [
+                    "ALLE 100 minigames vrijgespeeld (tot €12 winst!)",
+                    "ALLE 5 Geldfuncties (+2x Booster & VIP Beurs)",
+                    "ALLE 3 Spel-Extra's (+ Custom Arena Skins)"
+                ]
+            },
+            {
+                id: 6,
+                name: "Ultimate Pro+ VIP",
+                price: 99999,
+                gamesUnlocked: 100,
+                streakUnlocked: true,
+                moneyFeatures: 5,
+                gameFeatures: 3,
+                vipMegaGame: true,
+                badgeColor: "text-amber-300",
+                borderColor: "border-amber-400",
+                bgGradient: "from-amber-950/50 via-purple-950/40 to-slate-950",
+                icon: "fa-rocket",
+                perks: [
+                    "ALLES van Ultimate Pro+ inbegrepen",
+                    "Speelt de GROTE VIP MEGA-GAME vrij!",
+                    "Verdien duizenden euro's per klik & upgrade"
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // 2. 12 DYNAMISCHE SPELMECHANIEKEN MET ECHTE TIMERS & VARIABELE BELONINGEN
+        // =========================================================================
+        const GAME_ENGINES = [
+            { type: "math_sprint", category: "Brein", icon: "🧮", baseName: "Snelrekenen Sprint", timed: true, desc: "Los 3 willekeurige rekensommen op voordat de timer op 0 staat!" },
+            { type: "color_stroop", category: "Brein", icon: "🎨", baseName: "Kleuren-Stroop Test", timed: true, desc: "Klik 4 rondes op de INKTKLEUR van het woord binnen de tijd!" },
+            { type: "flash_reaction", category: "Snelheid", icon: "⚡", baseName: "Flits-Reactie Arena", timed: true, desc: "Klik zodra het scherm groen wordt (binnen 0.45s)!" },
+            { type: "cps_sprint", category: "Snelheid", icon: "👆", baseName: "Klik-Sprint Challenge", timed: true, desc: "Haal het vereiste aantal kliks voordat de klok op 0.0s staat!" },
+            { type: "word_blitz", category: "Snelheid", icon: "⌨️", baseName: "Woordblitz Typen", timed: true, desc: "Typ 2 willekeurige woorden foutloos over binnen de tijd!" },
+            { type: "simon_tiles", category: "Brein", icon: "🟦", baseName: "Simon Geheugen Tegels", timed: true, desc: "Onthoud de oplichtende reeks tegels en klik ze na!" },
+            { type: "higher_lower_streak", category: "Strategie", icon: "🃏", baseName: "Hoger/Lager Kaartreeks", timed: false, desc: "Raad 4 kaarten achter elkaar of de volgende hoger of lager is!" },
+            { type: "vault_cracker", category: "Strategie", icon: "🔐", baseName: "Kluis-Kraker Code", timed: true, desc: "Kraak de geheime 3-cijferige kluiscode met Hoger/Lager hints!" },
+            { type: "target_sniper", category: "Actie", icon: "🎯", baseName: "Doelwit-Sniper", timed: true, desc: "Schiet alle bewegende doelwitten weg voor de tijd om is!" },
+            { type: "odd_one_out", category: "Actie", icon: "👀", baseName: "Patroonzoeker Raster", timed: true, desc: "Vind 2 rondes het afwijkende symbool in het raster binnen 8s!" },
+            { type: "bomb_defusal", category: "Actie", icon: "💣", baseName: "Bom Ontmantelen", timed: true, desc: "Knip 3 draden in de exacte veilige volgorde door binnen 9s!" },
+            { type: "blackjack_21", category: "Strategie", icon: "♠️", baseName: "Blackjack 21 Duel", timed: false, desc: "Versla de dealer door dichter bij 21 te komen zonder over 21 te gaan!" }
+        ];
+
+        const THEME_PREFIXES = [
+            "Neon", "Cyber", "Turbo", "Mega", "Gouden", "Laser", "Shadow", "Pixel", "Ultra", "Astro",
+            "Hyper", "Plasma", "Crystal", "Quantum", "Nitro", "Royal", "Omega", "Cosmic", "Apex", "Nova"
+        ];
+
+        const THEME_SUFFIXES = [
+            "Arena", "Challenge", "Master", "Rush", "Pro", "Blitz", "Strike", "Zone", "Quest", "Fever"
+        ];
+
+        // Genereer alle 100 spellen met variabele beloningen (€2 t/m €12) en tier-vereisten
+        const ALL_GAMES = Array.from({ length: 100 }, (_, index) => {
+            const num = index + 1;
+            const engine = GAME_ENGINES[index % GAME_ENGINES.length];
+            const prefix = THEME_PREFIXES[index % THEME_PREFIXES.length];
+            const suffix = THEME_SUFFIXES[Math.floor(index / 10) % THEME_SUFFIXES.length];
+
+            let requiredTier = TIERS[0];
+            for (const t of TIERS) {
+                if (num <= t.gamesUnlocked) {
+                    requiredTier = t;
+                    break;
+                }
+            }
+
+            // Variabele beloningen: hogere / uitdagendere spellen betalen €3, €5, €8 of €12 uit!
+            let baseReward = 2;
+            let difficulty = "Normaal";
+            if (num >= 76) {
+                baseReward = (num % 2 === 0) ? 12 : 8;
+                difficulty = "Meester";
+            } else if (num >= 51) {
+                baseReward = (num % 2 === 0) ? 8 : 5;
+                difficulty = "Expert";
+            } else if (num >= 26) {
+                baseReward = (num % 2 === 0) ? 5 : 3;
+                difficulty = "Uitdagend";
+            } else if (num >= 11) {
+                baseReward = 3;
+                difficulty = "Gevorderd";
+            } else if (num === 5 || num === 10) {
+                baseReward = 3;
+                difficulty = "Bonus";
+            }
+
+            const title = num === 1 ? "Start Snelrekenen Arena" : `${prefix} ${engine.baseName} ${suffix}`;
+            return {
+                id: num,
+                title,
+                engine: engine.type,
+                category: engine.category,
+                icon: engine.icon,
+                timed: engine.timed,
+                desc: engine.desc,
+                baseReward,
+                requiredTierId: requiredTier.id,
+                requiredTierName: requiredTier.name,
+                difficulty
+            };
+        });
+
+        // =========================================================================
+        // 3. VIP MEGA-GAME UPGRADES & LUXE ITEMS DEFINITIE
+        // =========================================================================
+        const VIP_SHOP_ITEMS = [
+            {
+                id: "laser_drill",
+                name: "⚡ Plasma Laser Boor",
+                desc: "Verhoogt je opbrengst per klik met +€500.",
+                baseCost: 2500,
+                costMult: 1.55,
+                type: "upgrade",
+                effectText: "+€500 / klik"
+            },
+            {
+                id: "auto_drones",
+                name: "🛸 Auto-Mining Drones",
+                desc: "Drones verdienen automatisch +€1.000 per seconde.",
+                baseCost: 5000,
+                costMult: 1.65,
+                type: "upgrade",
+                effectText: "+€1.000 / sec"
+            },
+            {
+                id: "quantum_core",
+                name: "⚛️ Kwantum Multiplier Core",
+                desc: "Vermenigvuldigt ALLE VIP Mega-Game inkomsten (+1x per level).",
+                baseCost: 15000,
+                costMult: 2.1,
+                type: "upgrade",
+                effectText: "+1x Totale Multiplier"
+            },
+            {
+                id: "black_diamond",
+                name: "🖤 Zwarte Diamant Kroon (Luxe)",
+                desc: "Exclusief statussymbool: geeft permanent +€5.000 per klik!",
+                baseCost: 50000,
+                costMult: 1,
+                maxLevel: 1,
+                type: "luxury",
+                badge: "🖤",
+                effectText: "+€5.000 / klik"
+            },
+            {
+                id: "galactic_palace",
+                name: "🏰 Galactisch Keizerrijk (Luxe)",
+                desc: "Het ultieme bezit: verdubbelt (x2) je gehele VIP reactor-opbrengst!",
+                baseCost: 250000,
+                costMult: 1,
+                maxLevel: 1,
+                type: "luxury",
+                badge: "🏰",
+                effectText: "2x Permanente Boost"
+            }
+        ];
+
+        // =========================================================================
+        // 4. STATE BEHEER & REALTIME CONTROLES
+        // =========================================================================
+        const DEFAULT_STATE = {
+            balance: 10,
+            tierId: 0,
+            totalWins: 0,
+            streakDays: 0,
+            lastDailyClaimTs: 0,
+            passiveVault: 0,
+            wheelCooldownEnd: 0,
+            boxCooldownEnd: 0,
+            boosterEnd: 0,
+            loanActive: false,
+            loanDueTs: 0,
+            banEndTs: 0,
+            petEmoji: "🐉",
+            petName: "Cyber Draak",
+            petXp: 0,
+            arenaTheme: "default",
+            vipSessionEarned: 0,
+            vipCharge: 0,
+            vipUpgrades: {
+                laser_drill: 0,
+                auto_drones: 0,
+                quantum_core: 0,
+                black_diamond: 0,
+                galactic_palace: 0
+            }
+        };
+
+        let state = loadState();
+        let activeModalCleanup = null;
+        let activeCountdownInterval = null;
+        let cryptoInterval = null;
+        let cryptoActive = false;
+        let cryptoMultiplier = 1.0;
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('arcade_empire_prod_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    return {
+                        ...DEFAULT_STATE,
+                        ...parsed,
+                        vipUpgrades: { ...DEFAULT_STATE.vipUpgrades, ...(parsed.vipUpgrades || {}) }
+                    };
+                }
+            } catch (e) {
+                console.error("Opslag fout:", e);
+            }
+            return { ...DEFAULT_STATE };
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('arcade_empire_prod_v2', JSON.stringify(state));
+            } catch (e) {
+                console.error("Opslaan fout:", e);
+            }
+        }
+
+        function getCurrentTier() {
+            return TIERS[state.tierId] || TIERS[0];
+        }
+
+        function formatEuro(num) {
+            return "€" + Math.floor(num).toLocaleString("nl-NL");
+        }
+
+        function formatCountdown(ms) {
+            if (ms <= 0) return "00:00:00";
+            const totalSec = Math.floor(ms / 1000);
+            const days = Math.floor(totalSec / 86400);
+            const hrs = Math.floor((totalSec % 86400) / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+            if (days > 0) {
+                return `${days}d ${String(hrs).padStart(2, '0')}u ${String(mins).padStart(2, '0')}m`;
+            }
+            return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function isPlayerBanned() {
+            return Date.now() < state.banEndTs;
+        }
+
+        function checkLoanAndBanStatus() {
+            const now = Date.now();
+            let changed = false;
+
+            if (state.loanActive && now > state.loanDueTs) {
+                state.loanActive = false;
+                state.loanDueTs = 0;
+                state.banEndTs = now + BAN_MS;
+                changed = true;
+                closeGameModal();
+                showToast("⛔ Lening niet binnen 1 week terugbetaald! Je bent 48 uur geblokkeerd van alle spellen.", "warning");
+            }
+
+            if (state.banEndTs > 0 && now >= state.banEndTs) {
+                state.banEndTs = 0;
+                changed = true;
+                showToast("✅ Je 48-uurs strafblokkade is voorbij! Je kunt weer spelen.", "success");
+            }
+
+            if (changed) {
+                saveState();
+                updateAllUI();
+            }
+        }
+
+        // =========================================================================
+        // 5. UI UPDATES & RENDERING
+        // =========================================================================
+        function updateAllUI() {
+            const tier = getCurrentTier();
+
+            document.body.classList.remove('theme-gold', 'theme-matrix', 'theme-crimson');
+            if (tier.gameFeatures >= 3 && state.arenaTheme !== 'default') {
+                document.body.classList.add(`theme-${state.arenaTheme}`);
+            }
+
+            document.getElementById('header-balance').textContent = formatEuro(state.balance);
+            document.getElementById('shop-balance-display').textContent = formatEuro(state.balance);
+
+            const headerTierBadge = document.getElementById('header-tier-badge');
+            headerTierBadge.innerHTML = `<i class="fa-solid ${tier.icon} ${tier.badgeColor}"></i> <span class="${tier.badgeColor}">${tier.name}</span>`;
+
+            document.getElementById('tab-games-count').textContent = `${tier.gamesUnlocked}/100`;
+            document.getElementById('tab-extras-count').textContent = `${tier.moneyFeatures}/5`;
+            document.getElementById('tab-gamefun-count').textContent = `${tier.gameFeatures}/3`;
+            document.getElementById('total-wins-display').textContent = state.totalWins;
+
+            const megaLockBadge = document.getElementById('tab-megagame-lock');
+            if (tier.vipMegaGame) {
+                megaLockBadge.textContent = "OPEN";
+                megaLockBadge.className = "px-2 py-0.5 text-[10px] rounded-full bg-emerald-500/20 text-emerald-300";
+            } else {
+                megaLockBadge.textContent = "VIP";
+                megaLockBadge.className = "px-2 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300";
+            }
+
+            updateDailyBonusUI();
+            updateLoanAndBanUI();
+            renderGamesGrid();
+            renderTiersGrid();
+            updateExtraFeaturesUI();
+            updateGameFunUI();
+            updateVipMegaGameUI();
+        }
+
+        function updateDailyBonusUI() {
+            const tier = getCurrentTier();
+            const now = Date.now();
+            const canClaim = (now - state.lastDailyClaimTs) >= DAY_MS;
+
+            const statusPill = document.getElementById('streak-status-pill');
+            const formulaText = document.getElementById('daily-formula-text');
+            const streakDisplay = document.getElementById('streak-days-display');
+            const claimBtn = document.getElementById('btn-claim-daily');
+            const claimBtnText = document.getElementById('btn-claim-daily-text');
+
+            if (state.lastDailyClaimTs > 0 && (now - state.lastDailyClaimTs) > (2 * DAY_MS) && state.streakDays > 0) {
+                state.streakDays = 0;
+                saveState();
+            }
+
+            let rewardAmount = 3;
+            if (!tier.streakUnlocked) {
+                statusPill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-400 border border-slate-700";
+                statusPill.innerHTML = `<i class="fa-solid fa-lock mr-1"></i> Streak vergrendeld (Vereist Pro)`;
+                streakDisplay.textContent = "Uit";
+                streakDisplay.className = "font-arcade font-bold text-sm text-slate-500";
+                formulaText.innerHTML = `Beloning: <strong class="text-emerald-400">€3</strong> per 24 uur. Upgrade naar <strong>Pro (€39)</strong> om de Online Streak vrij te spelen!`;
+            } else {
+                const nextDay = canClaim ? state.streakDays + 1 : state.streakDays;
+                rewardAmount = 3 + nextDay;
+                statusPill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-500/20 text-orange-300 border border-orange-400/40";
+                statusPill.innerHTML = `<i class="fa-solid fa-fire mr-1"></i> Online Streak Actief`;
+                streakDisplay.textContent = `Dag ${state.streakDays}`;
+                streakDisplay.className = "font-arcade font-bold text-sm text-orange-400";
+                formulaText.innerHTML = `Dagelijkse beloning (Dag ${nextDay}): <strong class="text-emerald-400">€3 + €${nextDay} streak = €${rewardAmount}</strong>!`;
+            }
+
+            if (canClaim) {
+                claimBtn.disabled = false;
+                claimBtn.className = "px-5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-lg transition transform active:scale-95 flex items-center gap-2 cursor-pointer";
+                claimBtnText.textContent = `Claim €${rewardAmount}`;
+            } else {
+                const remMs = DAY_MS - (now - state.lastDailyClaimTs);
+                claimBtn.disabled = true;
+                claimBtn.className = "px-4 py-3 rounded-xl font-bold text-xs bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed flex items-center gap-2";
+                claimBtnText.textContent = `Over ${formatCountdown(remMs)}`;
+            }
+        }
+
+        function claimDailyBonus() {
+            const now = Date.now();
+            if ((now - state.lastDailyClaimTs) < DAY_MS) {
+                showToast("Je kunt je Daily Bonus pas na 24 uur weer claimen.", "warning");
+                return;
+            }
+
+            const tier = getCurrentTier();
+            let bonus = 3;
+            if (tier.streakUnlocked) {
+                state.streakDays += 1;
+                bonus = 3 + state.streakDays;
+                showToast(`🔥 Daily Bonus + Streak (Dag ${state.streakDays}): +€${bonus} ontvangen!`, "success");
+            } else {
+                showToast(`🎁 Daily Bonus ontvangen: +€3!`, "success");
+            }
+
+            state.balance += bonus;
+            state.lastDailyClaimTs = now;
+            saveState();
+            updateAllUI();
+        }
+
+        // =========================================================================
+        // 6. LENINGSSYSTEEM & 48-UURS STRAFBLOKKADE LOGICA
+        // =========================================================================
+        function updateLoanAndBanUI() {
+            const now = Date.now();
+            const banned = isPlayerBanned();
+
+            const banBanner = document.getElementById('ban-alert-banner');
+            const banHeaderBadge = document.getElementById('header-ban-badge');
+            if (banned) {
+                banBanner.classList.remove('hidden');
+                banHeaderBadge.classList.remove('hidden');
+                banHeaderBadge.classList.add('flex');
+                const rem = formatCountdown(state.banEndTs - now);
+                document.getElementById('banner-ban-countdown').textContent = rem;
+                document.getElementById('header-ban-timer').textContent = rem;
+            } else {
+                banBanner.classList.add('hidden');
+                banHeaderBadge.classList.add('hidden');
+                banHeaderBadge.classList.remove('flex');
+            }
+
+            const loanHeaderBadge = document.getElementById('header-loan-badge');
+            const statusBadge = document.getElementById('loan-status-badge');
+            const infoShort = document.getElementById('loan-info-short');
+            const actionArea = document.getElementById('loan-action-area');
+            const bankControls = document.getElementById('bank-loan-controls');
+
+            if (state.loanActive) {
+                const remStr = formatCountdown(state.loanDueTs - now);
+                loanHeaderBadge.classList.remove('hidden');
+                loanHeaderBadge.classList.add('flex');
+                document.getElementById('header-loan-timer').textContent = remStr;
+
+                statusBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40";
+                statusBadge.textContent = "Actieve Schuld: €5";
+                infoShort.innerHTML = `Betaal <strong>€5</strong> terug binnen <strong class="text-amber-300">${remStr}</strong> of krijg 48u spelblokkade!`;
+
+                const canRepay = state.balance >= 5;
+                actionArea.innerHTML = `
+                    <button onclick="repayLoan()" ${canRepay ? '' : 'disabled'} class="w-full py-2.5 rounded-xl font-bold text-xs ${canRepay ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} transition">
+                        ${canRepay ? 'Betaal €5 Terug (Los Schuld Af)' : 'Spaar eerst €5 om af te lossen'}
+                    </button>
+                `;
+                bankControls.innerHTML = `
+                    <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/40 text-xs text-amber-200">
+                        Resterende tijd om terug te betalen: <strong class="font-arcade">${remStr}</strong>
+                    </div>
+                    <button onclick="repayLoan()" ${canRepay ? '' : 'disabled'} class="w-full py-3 rounded-xl font-bold text-sm ${canRepay ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} transition">
+                        Betaal Nu €5 Terug
+                    </button>
+                `;
+            } else {
+                loanHeaderBadge.classList.add('hidden');
+                loanHeaderBadge.classList.remove('flex');
+
+                statusBadge.className = "text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400";
+                statusBadge.textContent = banned ? "Geblokkeerd" : "Beschikbaar bij €0";
+                infoShort.innerHTML = `Geen geld meer (onder €1)? Leen <strong>€3</strong> en betaal binnen 7 dagen <strong>€5</strong> terug.`;
+
+                const eligible = state.balance < 1 && !banned;
+                const btnHtml = `
+                    <button onclick="takeLoan()" ${eligible ? '' : 'disabled'} class="w-full py-2.5 rounded-xl font-bold text-xs ${eligible ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer shadow-lg' : 'bg-slate-800/80 text-slate-500 cursor-not-allowed'} transition">
+                        ${banned ? 'Geblokkeerd (48u straf)' : eligible ? 'Vraag €3 Noodlening Aan' : 'Alleen bij saldo onder €1'}
+                    </button>
+                `;
+                actionArea.innerHTML = btnHtml;
+                bankControls.innerHTML = btnHtml;
+            }
+        }
+
+        function takeLoan() {
+            if (isPlayerBanned()) {
+                showToast("Je bent momenteel geblokkeerd voor 48 uur.", "warning");
+                return;
+            }
+            if (state.loanActive) {
+                showToast("Je hebt al een openstaande lening!", "warning");
+                return;
+            }
+            if (state.balance >= 1) {
+                showToast("Je kunt alleen een lening aanvragen als je minder dan €1 hebt.", "info");
+                return;
+            }
+
+            state.balance += 3;
+            state.loanActive = true;
+            state.loanDueTs = Date.now() + WEEK_MS;
+            saveState();
+            updateAllUI();
+            showToast("🏦 €3 Noodlening ontvangen! Betaal binnen 7 dagen €5 terug.", "success");
+        }
+
+        function repayLoan() {
+            if (!state.loanActive) return;
+            if (state.balance < 5) {
+                showToast("Je hebt minimaal €5 saldo nodig om je lening af te lossen.", "warning");
+                return;
+            }
+
+            state.balance -= 5;
+            state.loanActive = false;
+            state.loanDueTs = 0;
+            saveState();
+            updateAllUI();
+            showToast("✅ Lening van €5 volledig terugbetaald! Je bent schuldenvrij.", "success");
+        }
+
+        // =========================================================================
+        // 7. TAB NAVIGATIE
+        // =========================================================================
+        function switchTab(tabName) {
+            const tabs = ['games', 'megagame', 'tiers', 'extras', 'gamefun', 'bank'];
+            tabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (!view || !btn) return;
+                if (t === tabName) {
+                    view.classList.remove('hidden');
+                    btn.className = "tab-btn px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 bg-purple-600 text-white shadow-lg transition cursor-pointer";
+                } else {
+                    view.classList.add('hidden');
+                    btn.className = "tab-btn px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center gap-2 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800 transition cursor-pointer";
+                }
+            });
+        }
+
+        // =========================================================================
+        // 8. RENDER 100 MINIGAMES GRID MET VARIABELE BELONINGEN
+        // =========================================================================
+        function getEffectiveReward(game) {
+            const isBooster = Date.now() < state.boosterEnd;
+            return game.baseReward * (isBooster ? 2 : 1);
+        }
+
+        function renderGamesGrid() {
+            const grid = document.getElementById('games-grid');
+            const searchQuery = document.getElementById('game-search').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('game-filter-status').value;
+            const categoryFilter = document.getElementById('game-filter-category').value;
+            const currentTier = getCurrentTier();
+            const isBoosterActive = Date.now() < state.boosterEnd;
+
+            const filtered = ALL_GAMES.filter(game => {
+                const isUnlocked = game.id <= currentTier.gamesUnlocked;
+                if (statusFilter === 'unlocked' && !isUnlocked) return false;
+                if (statusFilter === 'locked' && isUnlocked) return false;
+                if (statusFilter === 'high_reward' && game.baseReward < 5) return false;
+                if (categoryFilter !== 'all' && game.category !== categoryFilter) return false;
+                if (searchQuery) {
+                    const matchId = `#${game.id}` === searchQuery || `${game.id}` === searchQuery;
+                    const matchTitle = game.title.toLowerCase().includes(searchQuery);
+                    const matchCat = game.category.toLowerCase().includes(searchQuery);
+                    return matchId || matchTitle || matchCat;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400">Geen minigames gevonden met deze filters.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(game => {
+                const isUnlocked = game.id <= currentTier.gamesUnlocked;
+                const reward = getEffectiveReward(game);
+                const isHighReward = game.baseReward >= 5;
+
+                const rewardBadgeClass = isBoosterActive
+                    ? 'bg-amber-500/25 text-amber-300 border border-amber-400/40'
+                    : isHighReward
+                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                        : 'bg-emerald-500/20 text-emerald-400';
+
+                if (isUnlocked) {
+                    return `
+                        <div onclick="openGameModal(${game.id})" class="game-card cursor-pointer rounded-2xl border ${isHighReward ? 'border-cyan-500/40' : 'border-slate-800'} p-4 flex flex-col justify-between gap-3 relative group">
+                            <div class="flex items-start justify-between gap-1">
+                                <span class="font-arcade text-xs font-bold px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                    #${game.id}
+                                </span>
+                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md ${rewardBadgeClass}">
+                                    Winst: €${reward}
+                                </span>
+                            </div>
+                            <div class="my-1">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-3xl group-hover:scale-110 transition-transform inline-block">${game.icon}</span>
+                                    ${game.timed ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30"><i class="fa-solid fa-stopwatch mr-1"></i>Op Tijd</span>' : '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">Tactiek</span>'}
+                                </div>
+                                <h3 class="font-bold text-sm text-white leading-snug line-clamp-1">${game.title}</h3>
+                                <p class="text-[11px] text-slate-400 mt-0.5">${game.category} • Inzet: <span class="text-rose-400 font-semibold">€1</span></p>
+                            </div>
+                            <button class="w-full py-2 rounded-xl bg-slate-800 group-hover:bg-purple-600 text-xs font-bold text-white transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-play text-[10px]"></i> Speel (€1 → €${reward})
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    return `
+                        <div onclick="promptUpgradeForGame(${game.id}, '${game.requiredTierName}')" class="locked-card cursor-pointer rounded-2xl bg-slate-950/70 border border-slate-800/70 p-4 flex flex-col justify-between gap-3 opacity-75 hover:opacity-100 hover:border-slate-600 transition">
+                            <div class="flex items-start justify-between gap-1">
+                                <span class="font-arcade text-xs font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-400">
+                                    #${game.id}
+                                </span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400/80">
+                                    Winst: €${reward}
+                                </span>
+                            </div>
+                            <div class="my-1">
+                                <div class="text-2xl mb-2 grayscale opacity-50">${game.icon}</div>
+                                <h3 class="font-bold text-sm text-slate-400 leading-snug line-clamp-1">${game.title}</h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${game.category} • ${game.difficulty}</p>
+                            </div>
+                            <div class="w-full py-2 rounded-xl bg-slate-900 text-[11px] font-semibold text-rose-400 text-center border border-rose-500/20">
+                                <i class="fa-solid fa-lock mr-1"></i>Vereist ${game.requiredTierName}
+                            </div>
+                        </div>
+                    `;
+                }
+            }).join('');
+        }
+
+        function promptUpgradeForGame(gameId, tierName) {
+            showToast(`Spel #${gameId} is vergrendeld! Upgrade naar ${tierName}.`, "warning");
+            switchTab('tiers');
+        }
+
+        // =========================================================================
+        // 9. RENDER 7 ACCOUNT TIERS & WINKEL
+        // =========================================================================
+        function renderTiersGrid() {
+            const container = document.getElementById('tiers-grid');
+            container.innerHTML = TIERS.map(tier => {
+                const isCurrent = state.tierId === tier.id;
+                const isOwned = state.tierId >= tier.id;
+                const canAfford = state.balance >= tier.price;
+
+                let actionButton = '';
+                if (isCurrent) {
+                    actionButton = `<div class="w-full py-3 rounded-xl bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold text-sm text-center">✓ Huidig Account</div>`;
+                } else if (isOwned) {
+                    actionButton = `<div class="w-full py-3 rounded-xl bg-slate-800 text-slate-400 font-bold text-sm text-center">Al Vrijgespeeld</div>`;
+                } else if (canAfford) {
+                    actionButton = `<button onclick="buyTier(${tier.id})" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-sm shadow-lg transition transform active:scale-95 cursor-pointer">Koop ${tier.name} (${formatEuro(tier.price)})</button>`;
+                } else {
+                    const missing = tier.price - state.balance;
+                    actionButton = `<button disabled class="w-full py-3 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-500 font-bold text-xs text-center cursor-not-allowed">Nog ${formatEuro(missing)} nodig</button>`;
+                }
+
+                const isUltimateVip = tier.id === 6;
+
+                return `
+                    <div class="rounded-3xl bg-gradient-to-b ${tier.bgGradient} border-2 ${isCurrent ? 'border-emerald-400 glow-emerald' : tier.borderColor} ${isUltimateVip ? 'md:col-span-2 lg:col-span-3 glow-gold' : ''} p-6 flex flex-col justify-between gap-5 relative">
+                        ${isUltimateVip ? '<div class="absolute -top-3.5 right-6 px-4 py-1 rounded-full bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-500 text-slate-950 font-arcade font-black text-xs uppercase tracking-wider shadow-lg">👑 ULTIMATE VIP MEGA-TIER</div>' : ''}
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-11 h-11 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-center ${tier.badgeColor} text-xl">
+                                        <i class="fa-solid ${tier.icon}"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-arcade font-bold text-lg text-white">${tier.name}</h3>
+                                        <span class="text-xs text-slate-400">${tier.gamesUnlocked} Minigames ${tier.vipMegaGame ? '+ VIP Mega-Game' : ''}</span>
+                                    </div>
+                                </div>
+                                <div class="font-arcade font-black text-2xl ${tier.badgeColor}">
+                                    ${tier.price === 0 ? 'GRATIS' : formatEuro(tier.price)}
+                                </div>
+                            </div>
+
+                            <hr class="border-slate-800 my-4">
+
+                            <ul class="grid grid-cols-1 ${isUltimateVip ? 'md:grid-cols-3' : ''} gap-2.5 text-xs sm:text-sm text-slate-300">
+                                ${tier.perks.map(p => `
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-emerald-400 mt-0.5"></i>
+                                        <span>${p}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+
+                        <div class="pt-2">
+                            ${actionButton}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buyTier(tierId) {
+            const targetTier = TIERS[tierId];
+            if (!targetTier || state.tierId >= tierId) return;
+
+            if (state.balance < targetTier.price) {
+                showToast(`Onvoldoende saldo! Je hebt ${formatEuro(targetTier.price)} nodig.`, "warning");
+                return;
+            }
+
+            state.balance -= targetTier.price;
+            state.tierId = tierId;
+            saveState();
+            updateAllUI();
+            showToast(`🎉 Gefeliciteerd! Je bent geüpgraded naar ${targetTier.name}!`, "success");
+
+            if (targetTier.vipMegaGame) {
+                switchTab('megagame');
+            }
+        }
+
+        // =========================================================================
+        // 10. 5 EXTRA GELD FUNCTIES
+        // =========================================================================
+        function updateExtraFeaturesUI() {
+            const unlockedCount = getCurrentTier().moneyFeatures;
+            for (let i = 1; i <= 5; i++) {
+                const isUnlocked = i <= unlockedCount;
+                const statusEl = document.getElementById(`extra-status-${i}`);
+                const cardEl = document.getElementById(`extra-card-${i}`);
+                if (isUnlocked) {
+                    statusEl.className = "text-xs font-bold text-emerald-400";
+                    statusEl.innerHTML = `<i class="fa-solid fa-lock-open"></i> Vrijgespeeld`;
+                    cardEl.classList.remove('opacity-60');
+                } else {
+                    statusEl.className = "text-xs font-bold text-rose-400";
+                    statusEl.innerHTML = `<i class="fa-solid fa-lock"></i> Vergrendeld`;
+                    cardEl.classList.add('opacity-60');
+                }
+            }
+            document.getElementById('passive-vault-amount').textContent = formatEuro(state.passiveVault);
+        }
+
+        let wheelRotation = 0;
+        let isSpinning = false;
+        function spinLuckyWheel() {
+            if (getCurrentTier().moneyFeatures < 1) {
+                showToast("Upgrade naar Pro+ om het Geluksrad vrij te spelen!", "warning");
+                return;
+            }
+            if (isSpinning) return;
+
+            const now = Date.now();
+            if (now < state.wheelCooldownEnd) {
+                const sec = Math.ceil((state.wheelCooldownEnd - now) / 1000);
+                showToast(`Geluksrad koelt af! Wacht nog ${sec} seconden.`, "warning");
+                return;
+            }
+
+            isSpinning = true;
+            const prizes = [5, 10, 15, 25, 35, 50];
+            const wonAmount = prizes[Math.floor(Math.random() * prizes.length)];
+
+            wheelRotation += 1440 + Math.floor(Math.random() * 360);
+            document.getElementById('wheel-spinner').style.transform = `rotate(${wheelRotation}deg)`;
+
+            setTimeout(() => {
+                isSpinning = false;
+                state.balance += wonAmount;
+                state.wheelCooldownEnd = Date.now() + 30000;
+                saveState();
+                updateAllUI();
+                showToast(`🎡 Geluksrad: Je wint +€${wonAmount}!`, "success");
+            }, 3450);
+        }
+
+        function claimPassiveIncome() {
+            if (getCurrentTier().moneyFeatures < 2) {
+                showToast("Upgrade naar Ultimate voor Passief Inkomen!", "warning");
+                return;
+            }
+            if (state.passiveVault <= 0) {
+                showToast("Je kluis is nog leeg. Wacht een paar seconden!", "info");
+                return;
+            }
+            const amount = state.passiveVault;
+            state.balance += amount;
+            state.passiveVault = 0;
+            saveState();
+            updateAllUI();
+            showToast(`⚡ +€${amount} passief inkomen uitbetaald!`, "success");
+        }
+
+        function openMysteryBox(boxIdx) {
+            if (getCurrentTier().moneyFeatures < 3) {
+                showToast("Upgrade naar Ultimate Pro voor de VIP Mystery Box!", "warning");
+                return;
+            }
+            if (Date.now() < state.boxCooldownEnd) {
+                const rem = Math.ceil((state.boxCooldownEnd - Date.now()) / 1000);
+                showToast(`Even geduld! Nog ${rem} seconden wachten.`, "warning");
+                return;
+            }
+
+            const rewards = [25, 40, 60, 85, 110, 150];
+            const prize = rewards[Math.floor(Math.random() * rewards.length)];
+            state.balance += prize;
+            state.boxCooldownEnd = Date.now() + 45000;
+            saveState();
+            updateAllUI();
+            showToast(`🎁 Mystery Box geopend! Je vond +€${prize}!`, "success");
+        }
+
+        function activateDoubleBooster() {
+            if (getCurrentTier().moneyFeatures < 5) {
+                showToast("Upgrade naar Ultimate Pro+ voor de 2x Winst Booster!", "warning");
+                return;
+            }
+            if (Date.now() < state.boosterEnd) {
+                showToast("De 2x Winst Booster is al actief!", "info");
+                return;
+            }
+            state.boosterEnd = Date.now() + 120000;
+            saveState();
+            updateAllUI();
+            showToast("🚀 2x Winst Booster geactiveerd voor 2 minuten! Alle spelbeloningen zijn verdubbeld!", "success");
+        }
+
+        function startCryptoTrade() {
+            if (getCurrentTier().moneyFeatures < 5) {
+                showToast("Upgrade naar Ultimate Pro+ voor de VIP Beurs!", "warning");
+                return;
+            }
+            if (cryptoActive) return;
+            if (state.balance < 50) {
+                showToast("Je hebt minimaal €50 saldo nodig om te investeren.", "warning");
+                return;
+            }
+
+            state.balance -= 50;
+            saveState();
+            updateAllUI();
+
+            cryptoActive = true;
+            cryptoMultiplier = 1.0;
+
+            const investBtn = document.getElementById('btn-crypto-invest');
+            const cashoutBtn = document.getElementById('btn-crypto-cashout');
+            investBtn.disabled = true;
+            investBtn.className = "py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-500 cursor-not-allowed";
+            cashoutBtn.disabled = false;
+            cashoutBtn.className = "py-2.5 rounded-xl font-bold text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 transition cursor-pointer animate-pulse";
+
+            cryptoInterval = setInterval(() => {
+                const crashChance = 0.06 + (cryptoMultiplier - 1) * 0.08;
+                if (Math.random() < crashChance) {
+                    clearInterval(cryptoInterval);
+                    cryptoActive = false;
+                    document.getElementById('crypto-current-val').textContent = "CRASH! €0.00";
+                    document.getElementById('crypto-current-val').className = "font-arcade font-bold text-xl text-rose-500";
+                    document.getElementById('crypto-multiplier').textContent = "0.00x";
+                    resetCryptoButtons();
+                    showToast("📉 De koers is gecrasht! Volgende keer sneller cashen.", "warning");
+                } else {
+                    cryptoMultiplier = +(cryptoMultiplier + (Math.random() * 0.28 + 0.06)).toFixed(2);
+                    const currentVal = (50 * cryptoMultiplier).toFixed(2);
+                    document.getElementById('crypto-current-val').textContent = `€${currentVal}`;
+                    document.getElementById('crypto-current-val').className = "font-arcade font-bold text-xl text-emerald-400";
+                    document.getElementById('crypto-multiplier').textContent = `${cryptoMultiplier}x`;
+                }
+            }, 700);
+        }
+
+        function cashoutCryptoTrade() {
+            if (!cryptoActive) return;
+            clearInterval(cryptoInterval);
+            cryptoActive = false;
+            const payout = Math.round(50 * cryptoMultiplier);
+            state.balance += payout;
+            saveState();
+            updateAllUI();
+            resetCryptoButtons();
+            showToast(`📈 Uitgecasht op ${cryptoMultiplier}x! Je ontvangt €${payout}!`, "success");
+        }
+
+        function resetCryptoButtons() {
+            const investBtn = document.getElementById('btn-crypto-invest');
+            const cashoutBtn = document.getElementById('btn-crypto-cashout');
+            investBtn.disabled = false;
+            investBtn.className = "py-2.5 rounded-xl font-bold text-xs bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer";
+            cashoutBtn.disabled = true;
+            cashoutBtn.className = "py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-500 cursor-not-allowed";
+        }
+
+        // =========================================================================
+        // 11. 3 EXTRA SPEL-GERELATEERDE FUNCTIES
+        // =========================================================================
+        function updateGameFunUI() {
+            const unlocked = getCurrentTier().gameFeatures;
+            for (let i = 1; i <= 3; i++) {
+                const isOpen = i <= unlocked;
+                const statusEl = document.getElementById(`gamefun-status-${i}`);
+                const cardEl = document.getElementById(`gamefun-card-${i}`);
+                if (isOpen) {
+                    statusEl.className = "text-xs font-bold text-emerald-400";
+                    statusEl.innerHTML = `<i class="fa-solid fa-lock-open"></i> Vrijgespeeld`;
+                    cardEl.classList.remove('opacity-60');
+                } else {
+                    statusEl.className = "text-xs font-bold text-rose-400";
+                    statusEl.innerHTML = `<i class="fa-solid fa-lock"></i> Vergrendeld`;
+                    cardEl.classList.add('opacity-60');
+                }
+            }
+
+            const trophies = [
+                { icon: "🥉", name: "Eerste Overwinning", desc: "Win 1 minigame", done: state.totalWins >= 1 },
+                { icon: "🥈", name: "Arcade Veteraan", desc: "Win 15 minigames", done: state.totalWins >= 15 },
+                { icon: "🥇", name: "Gouden Kampioen", desc: "Win 50 minigames", done: state.totalWins >= 50 },
+                { icon: "💎", name: "Miljonair Club", desc: "Bereik €100.000 saldo", done: state.balance >= 100000 }
+            ];
+            document.getElementById('trophies-list').innerHTML = trophies.map(t => `
+                <div class="p-3 rounded-xl bg-slate-950 border ${t.done ? 'border-amber-500/50' : 'border-slate-800 opacity-60'} flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-2xl ${t.done ? '' : 'grayscale'}">${t.icon}</span>
+                        <div>
+                            <div class="font-bold text-xs text-white">${t.name}</div>
+                            <div class="text-[11px] text-slate-400">${t.desc}</div>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-bold ${t.done ? 'text-emerald-400' : 'text-slate-500'}">
+                        ${t.done ? '✓ Behaald' : 'Bezig'}
+                    </span>
+                </div>
+            `).join('');
+
+            const petLvl = Math.floor(state.petXp / 100) + 1;
+            const currentLevelXp = state.petXp % 100;
+            document.getElementById('pet-avatar').textContent = state.petEmoji;
+            document.getElementById('pet-name').textContent = state.petName;
+            document.getElementById('pet-level-text').textContent = `Level ${petLvl} • XP: ${currentLevelXp} / 100`;
+            document.getElementById('pet-xp-bar').style.width = `${currentLevelXp}%`;
+        }
+
+        function selectPet(emoji, name) {
+            if (getCurrentTier().gameFeatures < 2) {
+                showToast("Upgrade naar Ultimate Pro voor je eigen Arcade Mascotte!", "warning");
+                return;
+            }
+            state.petEmoji = emoji;
+            state.petName = name;
+            saveState();
+            updateGameFunUI();
+            showToast(`${emoji} ${name} is nu je actieve game-metgezel!`, "success");
+        }
+
+        function feedAndTrainPet() {
+            if (getCurrentTier().gameFeatures < 2) {
+                showToast("Upgrade naar Ultimate Pro voor je eigen Arcade Mascotte!", "warning");
+                return;
+            }
+            state.petXp += 25;
+            saveState();
+            updateGameFunUI();
+            showToast(`${state.petEmoji} ${state.petName} heeft getraind (+25 XP)!`, "success");
+        }
+
+        function applyArenaTheme(themeName) {
+            if (getCurrentTier().gameFeatures < 3) {
+                showToast("Upgrade naar Ultimate Pro+ voor Custom Arena Skins!", "warning");
+                return;
+            }
+            state.arenaTheme = themeName;
+            saveState();
+            updateAllUI();
+            showToast("🎨 Arena thema aangepast!", "success");
+        }
+
+        // =========================================================================
+        // 12. DE GROTE VIP MEGA-GAME (ULTIMATE PRO+ VIP - €99.999)
+        // =========================================================================
+        function getVipStats() {
+            const u = state.vipUpgrades;
+            const baseClick = 250 + (u.laser_drill * 500) + (u.black_diamond * 5000);
+            const baseAuto = u.auto_drones * 1000;
+            const mult = (1 + u.quantum_core) * (u.galactic_palace > 0 ? 2 : 1);
+            return {
+                clickValue: baseClick * mult,
+                autoPerSec: baseAuto * mult,
+                multiplier: mult
+            };
+        }
+
+        function updateVipMegaGameUI() {
+            const unlocked = getCurrentTier().vipMegaGame;
+            const lockedScreen = document.getElementById('megagame-locked-screen');
+            const activeScreen = document.getElementById('megagame-active-screen');
+
+            if (!unlocked) {
+                lockedScreen.classList.remove('hidden');
+                activeScreen.classList.add('hidden');
+                return;
+            }
+
+            lockedScreen.classList.add('hidden');
+            activeScreen.classList.remove('hidden');
+
+            const stats = getVipStats();
+            document.getElementById('vip-stat-click').textContent = formatEuro(stats.clickValue);
+            document.getElementById('vip-stat-auto').textContent = `${formatEuro(stats.autoPerSec)}/s`;
+            document.getElementById('vip-stat-mult').textContent = `${stats.multiplier}x`;
+            document.getElementById('vip-btn-gain-label').textContent = `+${formatEuro(stats.clickValue)}`;
+            document.getElementById('vip-session-earned').textContent = formatEuro(state.vipSessionEarned);
+
+            const badges = [];
+            if (state.vipUpgrades.black_diamond > 0) badges.push("🖤 Zwarte Diamant");
+            if (state.vipUpgrades.galactic_palace > 0) badges.push("🏰 Galactisch Paleis");
+            document.getElementById('vip-equipped-items-badges').innerHTML = badges.map(b =>
+                `<span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-bold">${b}</span>`
+            ).join('');
+
+            const listEl = document.getElementById('vip-upgrades-list');
+            listEl.innerHTML = VIP_SHOP_ITEMS.map(item => {
+                const lvl = state.vipUpgrades[item.id] || 0;
+                const isMaxed = item.maxLevel && lvl >= item.maxLevel;
+                const cost = Math.floor(item.baseCost * Math.pow(item.costMult, lvl));
+                const canAfford = state.balance >= cost;
+
+                return `
+                    <div class="p-3.5 rounded-2xl bg-slate-950 border ${item.type === 'luxury' ? 'border-amber-500/40' : 'border-slate-800'} space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-xs sm:text-sm text-white">${item.name}</div>
+                                <div class="text-[11px] text-slate-400">${item.desc}</div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded bg-slate-900 text-[10px] font-arcade text-amber-300 shrink-0">
+                                ${item.maxLevel ? (lvl > 0 ? 'BEZIT' : 'LUXE') : 'Lvl ' + lvl}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <span class="text-[11px] font-bold text-emerald-400">${item.effectText}</span>
+                            ${isMaxed
+                                ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-bold">✓ Gekocht</span>`
+                                : `<button onclick="buyVipUpgrade('${item.id}')" ${canAfford ? '' : 'disabled'} class="px-3.5 py-1.5 rounded-xl font-bold text-xs ${canAfford ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer' : 'bg-slate-800 text-slate-500 cursor-not-allowed'} transition">
+                                    Koop (${formatEuro(cost)})
+                                   </button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function mineVipReactor() {
+            if (!getCurrentTier().vipMegaGame) return;
+            if (isPlayerBanned()) {
+                showToast("Je bent geblokkeerd voor 48 uur vanwege een onbetaalde lening.", "warning");
+                return;
+            }
+
+            const stats = getVipStats();
+            state.balance += stats.clickValue;
+            state.vipSessionEarned += stats.clickValue;
+
+            state.vipCharge += 10;
+            if (state.vipCharge >= 100) {
+                state.vipCharge = 0;
+                const jackpot = stats.clickValue * 25;
+                state.balance += jackpot;
+                state.vipSessionEarned += jackpot;
+                showToast(`💥 REACTOR OVERCHARGE! Mega Jackpot van +${formatEuro(jackpot)}!`, "success");
+            }
+
+            if (Math.random() < 0.18) {
+                const astBtn = document.getElementById('vip-bonus-asteroid');
+                const astBonus = stats.clickValue * 15;
+                document.getElementById('vip-asteroid-val').textContent = astBonus.toLocaleString('nl-NL');
+                astBtn.dataset.bonus = astBonus;
+                astBtn.classList.remove('hidden');
+            }
+
+            document.getElementById('vip-charge-pct').textContent = `${state.vipCharge}%`;
+            document.getElementById('vip-charge-bar').style.width = `${state.vipCharge}%`;
+
+            saveState();
+            updateAllUI();
+        }
+
+        function hitBonusAsteroid() {
+            const astBtn = document.getElementById('vip-bonus-asteroid');
+            const bonus = parseInt(astBtn.dataset.bonus || "5000", 10);
+            astBtn.classList.add('hidden');
+            state.balance += bonus;
+            state.vipSessionEarned += bonus;
+            saveState();
+            updateAllUI();
+            showToast(`☄️ Gouden Asteroïde gekraakt! +${formatEuro(bonus)}!`, "success");
+        }
+
+        function buyVipUpgrade(upgradeId) {
+            const item = VIP_SHOP_ITEMS.find(i => i.id === upgradeId);
+            if (!item) return;
+
+            const lvl = state.vipUpgrades[item.id] || 0;
+            if (item.maxLevel && lvl >= item.maxLevel) return;
+
+            const cost = Math.floor(item.baseCost * Math.pow(item.costMult, lvl));
+            if (state.balance < cost) {
+                showToast(`Onvoldoende saldo voor ${item.name}!`, "warning");
+                return;
+            }
+
+            state.balance -= cost;
+            state.vipUpgrades[item.id] = lvl + 1;
+            saveState();
+            updateAllUI();
+            showToast(`🚀 Gekocht: ${item.name}!`, "success");
+        }
+
+        // =========================================================================
+        // 13. ACHTERGROND TIMERS (1 SECONDE LOOP)
+        // =========================================================================
+        let passiveTick = 0;
+        setInterval(() => {
+            checkLoanAndBanStatus();
+            updateDailyBonusUI();
+            updateLoanAndBanUI();
+
+            if (getCurrentTier().moneyFeatures >= 2) {
+                passiveTick++;
+                const bar = document.getElementById('passive-progress-bar');
+                if (bar) bar.style.width = `${(passiveTick / 4) * 100}%`;
+
+                if (passiveTick >= 4) {
+                    passiveTick = 0;
+                    if (state.passiveVault < 250) {
+                        state.passiveVault = Math.min(250, state.passiveVault + 2);
+                        saveState();
+                        const vaultEl = document.getElementById('passive-vault-amount');
+                        if (vaultEl) vaultEl.textContent = formatEuro(state.passiveVault);
+                    }
+                }
+            }
+
+            if (getCurrentTier().vipMegaGame && !isPlayerBanned()) {
+                const stats = getVipStats();
+                if (stats.autoPerSec > 0) {
+                    state.balance += stats.autoPerSec;
+                    state.vipSessionEarned += stats.autoPerSec;
+                    saveState();
+                    document.getElementById('header-balance').textContent = formatEuro(state.balance);
+                    document.getElementById('shop-balance-display').textContent = formatEuro(state.balance);
+                    const sessEl = document.getElementById('vip-session-earned');
+                    if (sessEl) sessEl.textContent = formatEuro(state.vipSessionEarned);
+                }
+            }
+
+            const boosterBadge = document.getElementById('header-booster-badge');
+            if (Date.now() < state.boosterEnd) {
+                const remSec = Math.ceil((state.boosterEnd - Date.now()) / 1000);
+                const mins = String(Math.floor(remSec / 60)).padStart(2, '0');
+                const secs = String(remSec % 60).padStart(2, '0');
+                boosterBadge.classList.remove('hidden');
+                boosterBadge.classList.add('flex');
+                document.getElementById('header-booster-timer').textContent = `${mins}:${secs}`;
+            } else if (!boosterBadge.classList.contains('hidden')) {
+                boosterBadge.classList.add('hidden');
+                boosterBadge.classList.remove('flex');
+                renderGamesGrid();
+            }
+
+            const boxText = document.getElementById('mystery-box-cooldown-text');
+            if (boxText) {
+                if (Date.now() < state.boxCooldownEnd) {
+                    const rem = Math.ceil((state.boxCooldownEnd - Date.now()) / 1000);
+                    boxText.textContent = `Nieuwe kisten beschikbaar over ${rem}s...`;
+                    boxText.className = "text-center text-xs text-amber-400 font-semibold";
+                } else {
+                    boxText.textContent = "Klaar om te openen! Klik op een kist.";
+                    boxText.className = "text-center text-xs text-emerald-400 font-semibold";
+                }
+            }
+        }, 1000);
+
+        // =========================================================================
+        // 14. MINIGAME ARENA, VISUELE TIMER BALK & 12 DYNAMISCHE GAME ENGINES
+        // =========================================================================
+        function clearModalTimers() {
+            if (activeCountdownInterval) {
+                clearInterval(activeCountdownInterval);
+                activeCountdownInterval = null;
+            }
+            if (activeModalCleanup) {
+                activeModalCleanup();
+                activeModalCleanup = null;
+            }
+            const timerWrap = document.getElementById('modal-timer-wrapper');
+            if (timerWrap) timerWrap.classList.add('hidden');
+        }
+
+        function startArenaCountdown(seconds, game, onTimeoutCustom) {
+            if (activeCountdownInterval) {
+                clearInterval(activeCountdownInterval);
+                activeCountdownInterval = null;
+            }
+            const timerWrap = document.getElementById('modal-timer-wrapper');
+            const timerText = document.getElementById('modal-timer-text');
+            const timerBar = document.getElementById('modal-timer-bar');
+
+            timerWrap.classList.remove('hidden');
+            const totalMs = seconds * 1000;
+            const endTs = Date.now() + totalMs;
+
+            function tick() {
+                const remMs = Math.max(0, endTs - Date.now());
+                const pct = (remMs / totalMs) * 100;
+                timerText.textContent = (remMs / 1000).toFixed(1) + "s";
+                timerBar.style.width = pct + "%";
+
+                if (pct > 50) {
+                    timerBar.className = "h-full bg-emerald-500 transition-all duration-75";
+                    timerText.className = "font-arcade font-black text-sm text-emerald-400";
+                } else if (pct > 25) {
+                    timerBar.className = "h-full bg-amber-500 transition-all duration-75";
+                    timerText.className = "font-arcade font-black text-sm text-amber-400";
+                } else {
+                    timerBar.className = "h-full bg-rose-500 transition-all duration-75 animate-pulse";
+                    timerText.className = "font-arcade font-black text-sm text-rose-400";
+                }
+
+                if (remMs <= 0) {
+                    clearInterval(activeCountdownInterval);
+                    activeCountdownInterval = null;
+                    if (onTimeoutCustom) {
+                        onTimeoutCustom();
+                    } else {
+                        handleMinigameLoss(game, "⏱️ Tijd is om! Je was net te laat.");
+                    }
+                }
+            }
+
+            tick();
+            activeCountdownInterval = setInterval(tick, 60);
+        }
+
+        function openGameModal(gameId) {
+            if (isPlayerBanned()) {
+                showToast("⛔ Je bent 48 uur geblokkeerd van alle spellen vanwege je onbetaalde lening!", "warning");
+                return;
+            }
+
+            const game = ALL_GAMES.find(g => g.id === gameId);
+            if (!game) return;
+
+            if (game.id > getCurrentTier().gamesUnlocked) {
+                promptUpgradeForGame(game.id, game.requiredTierName);
+                return;
+            }
+
+            if (state.balance < 1) {
+                showToast("Je hebt geen €1 meer! Vraag een €3 Noodlening aan bij de Bank.", "warning");
+                switchTab('bank');
+                return;
+            }
+
+            state.balance -= 1;
+            saveState();
+            updateAllUI();
+
+            clearModalTimers();
+
+            const payout = getEffectiveReward(game);
+            const isBooster = Date.now() < state.boosterEnd;
+            document.getElementById('modal-game-icon').textContent = game.icon;
+            document.getElementById('modal-game-number').textContent = `#${game.id}`;
+            document.getElementById('modal-game-title').textContent = game.title;
+            document.getElementById('modal-game-subtitle').textContent = game.desc;
+            document.getElementById('modal-game-category').textContent = `Categorie: ${game.category} • ${game.difficulty}`;
+            document.getElementById('modal-reward-badge').textContent = isBooster
+                ? `Inzet €1 • Win €${payout} (2X BOOST)`
+                : `Inzet €1 • Uitbetaling €${payout}`;
+
+            const modal = document.getElementById('game-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            launchMinigameEngine(game, document.getElementById('modal-game-body'));
+        }
+
+        function closeGameModal() {
+            clearModalTimers();
+            const modal = document.getElementById('game-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleMinigameWin(game, extraInfo = "") {
+            clearModalTimers();
+            const payout = getEffectiveReward(game);
+
+            state.balance += payout;
+            state.totalWins += 1;
+            if (getCurrentTier().gameFeatures >= 2) {
+                state.petXp += 12;
+            }
+            saveState();
+            updateAllUI();
+
+            const body = document.getElementById('modal-game-body');
+            body.innerHTML = `
+                <div class="space-y-4 py-4">
+                    <div class="text-6xl animate-bounce">🏆</div>
+                    <h4 class="font-arcade font-black text-2xl text-emerald-400">GEWONNEN!</h4>
+                    <p class="text-sm text-slate-300">Je hebt <strong class="text-white">${game.title}</strong> verslagen! ${extraInfo}</p>
+                    <div class="inline-block px-5 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 font-arcade font-bold text-xl text-emerald-300">
+                        +€${payout} uitbetaald!
+                    </div>
+                    <div class="pt-3 flex gap-3 justify-center">
+                        <button onclick="openGameModal(${game.id})" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer">
+                            Opnieuw Spelen (€1)
+                        </button>
+                        <button onclick="closeGameModal()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer">
+                            Terug naar Overzicht
+                        </button>
+                    </div>
+                </div>
+            `;
+            showToast(`🏆 Gewonnen! +€${payout} bijgeschreven op je saldo!`, "success");
+        }
+
+        function handleMinigameLoss(game, reason) {
+            clearModalTimers();
+            const body = document.getElementById('modal-game-body');
+            body.innerHTML = `
+                <div class="space-y-4 py-4">
+                    <div class="text-5xl">💥</div>
+                    <h4 class="font-arcade font-bold text-xl text-rose-400">VERLOREN (-€1 INZET)</h4>
+                    <p class="text-sm text-slate-300">${reason || "Net niet gehaald. Probeer het opnieuw!"}</p>
+                    <div class="pt-3 flex gap-3 justify-center">
+                        <button onclick="openGameModal(${game.id})" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs cursor-pointer">
+                            Opnieuw Proberen (€1)
+                        </button>
+                        <button onclick="closeGameModal()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs cursor-pointer">
+                            Sluiten
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function launchMinigameEngine(game, container) {
+            switch (game.engine) {
+                // =============================================================
+                // 1) SNELREKENEN (3 willekeurige rondes +, -, ×, ÷ + 14s Timer)
+                // =============================================================
+                case "math_sprint": {
+                    let round = 1;
+                    const totalRounds = 3;
+                    startArenaCountdown(14, game);
+
+                    function renderMathRound() {
+                        const ops = ['+', '-', '×', '÷'];
+                        const op = ops[randInt(0, ops.length - 1)];
+                        let a, b, correct;
+
+                        if (op === '+') {
+                            a = randInt(12, 68);
+                            b = randInt(9, 54);
+                            correct = a + b;
+                        } else if (op === '-') {
+                            a = randInt(35, 99);
+                            b = randInt(8, a - 5);
+                            correct = a - b;
+                        } else if (op === '×') {
+                            a = randInt(4, 14);
+                            b = randInt(3, 12);
+                            correct = a * b;
+                        } else {
+                            b = randInt(3, 11);
+                            correct = randInt(4, 14);
+                            a = b * correct;
+                        }
+
+                        const wrongSet = new Set();
+                        while (wrongSet.size < 3) {
+                            const delta = randInt(-9, 11);
+                            const candidate = correct + delta;
+                            if (delta !== 0 && candidate > 0) wrongSet.add(candidate);
+                        }
+                        const options = shuffleArray([correct, ...Array.from(wrongSet)]);
+
+                        container.innerHTML = `
+                            <div class="w-full space-y-5">
+                                <div class="flex items-center justify-between text-xs font-bold">
+                                    <span class="text-slate-400">Los alle sommen op!</span>
+                                    <span class="px-2.5 py-0.5 rounded bg-purple-500/20 text-purple-300">Ronde ${round} / ${totalRounds}</span>
+                                </div>
+                                <div class="font-arcade font-black text-4xl text-cyan-300 bg-slate-950 py-5 rounded-2xl border border-slate-800">
+                                    ${a} ${op} ${b} = ?
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    ${options.map(opt => `
+                                        <button data-ans="${opt}" class="math-opt py-3.5 rounded-xl bg-slate-800 hover:bg-purple-600 font-arcade font-bold text-lg text-white transition cursor-pointer">
+                                            ${opt}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                        container.querySelectorAll('.math-opt').forEach(btn => {
+                            btn.onclick = () => {
+                                if (parseInt(btn.dataset.ans, 10) === correct) {
+                                    if (round >= totalRounds) {
+                                        handleMinigameWin(game);
+                                    } else {
+                                        round++;
+                                        renderMathRound();
+                                    }
+                                } else {
+                                    handleMinigameLoss(game, `Fout! ${a} ${op} ${b} = ${correct}.`);
+                                }
+                            };
+                        });
+                    }
+                    renderMathRound();
+                    break;
+                }
+
+                // =============================================================
+                // 2) KLEUREN-STROOP TEST (4 rondes + 11s Countdown Timer)
+                // =============================================================
+                case "color_stroop": {
+                    let round = 1;
+                    const totalRounds = 4;
+                    startArenaCountdown(11, game);
+
+                    const colors = [
+                        { name: "ROOD", hex: "text-rose-500", bg: "bg-rose-600" },
+                        { name: "BLAUW", hex: "text-blue-400", bg: "bg-blue-600" },
+                        { name: "GROEN", hex: "text-emerald-400", bg: "bg-emerald-600" },
+                        { name: "GEEL", hex: "text-amber-400", bg: "bg-amber-500" },
+                        { name: "PAARS", hex: "text-purple-400", bg: "bg-purple-600" }
+                    ];
+
+                    function renderStroopRound() {
+                        const wordObj = colors[randInt(0, colors.length - 1)];
+                        let inkObj = colors[randInt(0, colors.length - 1)];
+                        while (inkObj.name === wordObj.name) {
+                            inkObj = colors[randInt(0, colors.length - 1)];
+                        }
+                        const shuffledBtns = shuffleArray(colors);
+
+                        container.innerHTML = `
+                            <div class="w-full space-y-4">
+                                <div class="flex items-center justify-between text-xs font-bold">
+                                    <span class="text-slate-400">Klik op de <strong>INKTKLEUR</strong>!</span>
+                                    <span class="px-2.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">Ronde ${round} / ${totalRounds}</span>
+                                </div>
+                                <div class="bg-slate-950 py-6 rounded-2xl border border-slate-800 font-arcade font-black text-4xl ${inkObj.hex}">
+                                    ${wordObj.name}
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    ${shuffledBtns.map(c => `
+                                        <button data-col="${c.name}" class="stroop-btn py-3 rounded-xl ${c.bg} text-white font-bold text-xs sm:text-sm shadow transition hover:opacity-90 cursor-pointer">
+                                            ${c.name}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                        container.querySelectorAll('.stroop-btn').forEach(btn => {
+                            btn.onclick = () => {
+                                if (btn.dataset.col === inkObj.name) {
+                                    if (round >= totalRounds) handleMinigameWin(game);
+                                    else {
+                                        round++;
+                                        renderStroopRound();
+                                    }
+                                } else {
+                                    handleMinigameLoss(game, `Verkeerd! De inktkleur was ${inkObj.name}.`);
+                                }
+                            };
+                        });
+                    }
+                    renderStroopRound();
+                    break;
+                }
+
+                // =============================================================
+                // 3) FLITS-REACTIE ARENA (Wacht op groen, klik binnen 0.45s!)
+                // =============================================================
+                case "flash_reaction": {
+                    let isGreen = false;
+                    let greenStartTime = 0;
+                    let waitTimeout = null;
+
+                    container.innerHTML = `
+                        <div class="w-full space-y-4">
+                            <p class="text-xs text-slate-400">Wacht tot het vlak <strong>GROEN</strong> wordt en klik binnen <strong>0.45 seconden</strong>!</p>
+                            <div id="flash-box" class="w-full h-44 rounded-2xl bg-rose-600 flex flex-col items-center justify-center font-arcade font-bold text-lg text-white cursor-pointer select-none shadow-lg transition-colors">
+                                <span>WACHT OP GROEN...</span>
+                                <span class="text-xs font-sans text-rose-200 mt-1">Niet te vroeg klikken!</span>
+                            </div>
+                        </div>
+                    `;
+                    const box = document.getElementById('flash-box');
+                    const delay = randInt(1300, 3400);
+
+                    waitTimeout = setTimeout(() => {
+                        isGreen = true;
+                        greenStartTime = performance.now();
+                        box.className = "w-full h-44 rounded-2xl bg-emerald-500 flex flex-col items-center justify-center font-arcade font-black text-2xl text-slate-950 cursor-pointer select-none shadow-lg";
+                        box.innerHTML = `<span>KLIK NU!</span><span class="text-xs font-sans font-bold mt-1">Max 450ms!</span>`;
+                        startArenaCountdown(0.45, game, () => {
+                            handleMinigameLoss(game, "Te traag! Je moest binnen 0.45 seconden klikken.");
+                        });
+                    }, delay);
+
+                    box.onclick = () => {
+                        if (!isGreen) {
+                            clearTimeout(waitTimeout);
+                            handleMinigameLoss(game, "Te vroeg geklikt! Het scherm was nog rood.");
+                        } else {
+                            const reactionMs = Math.round(performance.now() - greenStartTime);
+                            if (reactionMs <= 450) {
+                                handleMinigameWin(game, `(Reactietijd: ${reactionMs}ms)`);
+                            } else {
+                                handleMinigameLoss(game, `Net te traag: ${reactionMs}ms (limiet: 450ms).`);
+                            }
+                        }
+                    };
+                    activeModalCleanup = () => clearTimeout(waitTimeout);
+                    break;
+                }
+
+                // =============================================================
+                // 4) KLIK-SPRINT / CPS CHALLENGE (30 kliks binnen 6 seconden)
+                // =============================================================
+                case "cps_sprint": {
+                    let clicks = 0;
+                    const targetClicks = game.baseReward >= 5 ? 36 : 28;
+                    startArenaCountdown(6, game);
+
+                    container.innerHTML = `
+                        <div class="w-full space-y-4">
+                            <p class="text-xs text-slate-400">Klik <strong>${targetClicks} keer</strong> op de knop voordat de 6 seconden om zijn!</p>
+                            <div class="font-arcade font-black text-3xl text-amber-400" id="cps-counter">0 / ${targetClicks}</div>
+                            <div class="w-full h-3 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+                                <div id="cps-bar" class="h-full bg-gradient-to-r from-purple-500 to-cyan-400 w-0 transition-all duration-75"></div>
+                            </div>
+                            <button id="btn-cps-tap" class="w-full py-8 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 active:scale-95 text-white font-arcade font-black text-xl shadow-xl transition cursor-pointer select-none">
+                                KLIK SNEL! 👆
+                            </button>
+                        </div>
+                    `;
+                    document.getElementById('btn-cps-tap').onclick = () => {
+                        clicks++;
+                        document.getElementById('cps-counter').textContent = `${clicks} / ${targetClicks}`;
+                        document.getElementById('cps-bar').style.width = `${Math.min(100, (clicks / targetClicks) * 100)}%`;
+                        if (clicks >= targetClicks) {
+                            handleMinigameWin(game);
+                        }
+                    };
+                    break;
+                }
+
+                // =============================================================
+                // 5) WOORDBLITZ TYPEN (2 willekeurige woorden + 13s Timer)
+                // =============================================================
+                case "word_blitz": {
+                    const wordPool = [
+                        "ARCADE", "JACKPOT", "DIAMANT", "KAMPJOEN", "RAKET", "BLIKSEM",
+                        "KEIZER", "VICTORY", "TURBO", "GALAXY", "SCHAT", "LASER",
+                        "SNELHEID", "MILJOEN", "KROON", "REACTOR", "GEHEIM", "WINNAAR"
+                    ];
+                    const chosenWords = shuffleArray(wordPool).slice(0, 2);
+                    let wordIdx = 0;
+                    startArenaCountdown(13, game);
+
+                    function renderWordRound() {
+                        const targetWord = chosenWords[wordIdx];
+                        container.innerHTML = `
+                            <div class="w-full space-y-4">
+                                <div class="flex items-center justify-between text-xs font-bold">
+                                    <span class="text-slate-400">Typ het woord exact over:</span>
+                                    <span class="px-2.5 py-0.5 rounded bg-purple-500/20 text-purple-300">Woord ${wordIdx + 1} / 2</span>
+                                </div>
+                                <div class="font-arcade font-black text-3xl tracking-widest text-cyan-400 bg-slate-950 py-4 rounded-2xl border border-slate-800 select-none">
+                                    ${targetWord}
+                                </div>
+                                <input type="text" id="type-input" autocomplete="off" placeholder="Typ hier..." class="w-full text-center font-arcade text-xl py-3 rounded-xl bg-slate-950 border border-purple-500 text-white uppercase focus:outline-none">
+                                <button id="type-submit" class="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-500 font-bold text-sm text-white cursor-pointer">Bevestig</button>
+                            </div>
+                        `;
+                        const inp = document.getElementById('type-input');
+                        inp.focus();
+                        const checkWord = () => {
+                            if (inp.value.trim().toUpperCase() === targetWord) {
+                                if (wordIdx + 1 >= chosenWords.length) {
+                                    handleMinigameWin(game);
+                                } else {
+                                    wordIdx++;
+                                    renderWordRound();
+                                }
+                            } else {
+                                handleMinigameLoss(game, `Verkeerd gespeld! Het woord was ${targetWord}.`);
+                            }
+                        };
+                        document.getElementById('type-submit').onclick = checkWord;
+                        inp.onkeydown = (e) => { if (e.key === 'Enter') checkWord(); };
+                    }
+                    renderWordRound();
+                    break;
+                }
+
+                // =============================================================
+                // 6) SIMON GEHEUGEN TEGELS (4-5 tegels onthouden + 9s Timer)
+                // =============================================================
+                case "simon_tiles": {
+                    const seqLen = game.baseReward >= 5 ? 5 : 4;
+                    const sequence = [];
+                    while (sequence.length < seqLen) {
+                        const r = randInt(0, 8);
+                        if (sequence[sequence.length - 1] !== r) sequence.push(r);
+                    }
+                    let userStep = 0;
+                    let canClick = false;
+
+                    container.innerHTML = `
+                        <div class="w-full space-y-4">
+                            <p id="simon-status" class="text-xs font-bold text-amber-300">Kijk goed naar de volgorde (${seqLen} tegels)...</p>
+                            <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
+                                ${Array.from({ length: 9 }, (_, i) => `
+                                    <button data-tile="${i}" class="simon-tile h-20 rounded-xl bg-slate-950 border-2 border-slate-800 transition-all cursor-pointer"></button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+
+                    const tiles = container.querySelectorAll('.simon-tile');
+                    let step = 0;
+                    const playInterval = setInterval(() => {
+                        tiles.forEach(t => t.className = "simon-tile h-20 rounded-xl bg-slate-950 border-2 border-slate-800 transition-all cursor-pointer");
+                        if (step < sequence.length) {
+                            const idx = sequence[step];
+                            tiles[idx].className = "simon-tile h-20 rounded-xl bg-cyan-400 border-2 border-white shadow-lg scale-105 transition-all";
+                            step++;
+                        } else {
+                            clearInterval(playInterval);
+                            canClick = true;
+                            const statusEl = document.getElementById('simon-status');
+                            if (statusEl) {
+                                statusEl.textContent = "Jouw beurt! Klik de tegels in dezelfde volgorde:";
+                                statusEl.className = "text-xs font-bold text-emerald-400";
+                            }
+                            startArenaCountdown(9, game);
+                        }
+                    }, 550);
+
+                    activeModalCleanup = () => clearInterval(playInterval);
+
+                    tiles.forEach(tile => {
+                        tile.onclick = () => {
+                            if (!canClick) return;
+                            const chosen = parseInt(tile.dataset.tile, 10);
+                            if (chosen === sequence[userStep]) {
+                                tile.className = "simon-tile h-20 rounded-xl bg-emerald-500 border-2 border-emerald-200 transition-all";
+                                setTimeout(() => {
+                                    tile.className = "simon-tile h-20 rounded-xl bg-slate-950 border-2 border-slate-800 transition-all cursor-pointer";
+                                }, 200);
+                                userStep++;
+                                if (userStep >= sequence.length) {
+                                    handleMinigameWin(game);
+                                }
+                            } else {
+                                handleMinigameLoss(game, "Verkeerde tegel aangeklikt!");
+                            }
+                        };
+                    });
+                    break;
+                }
+
+                // =============================================================
+                // 7) HOGER / LAGER KAARTREEKS (4 kaarten op rij goed raden)
+                // =============================================================
+                case "higher_lower_streak": {
+                    let streak = 0;
+                    const targetStreak = 4;
+                    let currentCard = randInt(3, 11);
+
+                    function renderCardStep() {
+                        container.innerHTML = `
+                            <div class="w-full space-y-5">
+                                <div class="flex justify-between text-xs font-bold">
+                                    <span class="text-slate-400">Kaartwaarde 1 t/m 13</span>
+                                    <span class="text-emerald-400">Reeks: ${streak} / ${targetStreak}</span>
+                                </div>
+                                <div class="w-28 h-36 mx-auto rounded-2xl bg-gradient-to-br from-indigo-600 to-purple-700 border-2 border-white/30 flex items-center justify-center font-arcade font-black text-5xl text-white shadow-xl">
+                                    ${currentCard}
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button id="btn-hl-up" class="py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm cursor-pointer">
+                                        <i class="fa-solid fa-arrow-up mr-1"></i> Hoger
+                                    </button>
+                                    <button id="btn-hl-down" class="py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm cursor-pointer">
+                                        <i class="fa-solid fa-arrow-down mr-1"></i> Lager
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+
+                        function guess(dir) {
+                            let nextCard = randInt(1, 13);
+                            while (nextCard === currentCard) nextCard = randInt(1, 13);
+
+                            const isCorrect = (dir === 'up' && nextCard > currentCard) || (dir === 'down' && nextCard < currentCard);
+                            if (isCorrect) {
+                                streak++;
+                                currentCard = nextCard;
+                                if (streak >= targetStreak) handleMinigameWin(game);
+                                else renderCardStep();
+                            } else {
+                                handleMinigameLoss(game, `De volgende kaart was ${nextCard}!`);
+                            }
+                        }
+
+                        document.getElementById('btn-hl-up').onclick = () => guess('up');
+                        document.getElementById('btn-hl-down').onclick = () => guess('down');
+                    }
+                    renderCardStep();
+                    break;
+                }
+
+                // =============================================================
+                // 8) KLUIS-KRAKER (Raad code 10-99 met Hoger/Lager hints + 15s)
+                // =============================================================
+                case "vault_cracker": {
+                    const secretCode = randInt(10, 99);
+                    let attemptsLeft = 6;
+                    let hintMsg = "Voer een getal in tussen 10 en 99";
+                    startArenaCountdown(15, game);
+
+                    function renderVault() {
+                        container.innerHTML = `
+                            <div class="w-full space-y-4">
+                                <div class="flex justify-between text-xs font-bold">
+                                    <span class="text-slate-400">Kraak de geheime kluiscode!</span>
+                                    <span class="text-amber-400">Pogingen: ${attemptsLeft}</span>
+                                </div>
+                                <div id="vault-hint" class="py-3 px-4 rounded-xl bg-slate-950 border border-slate-800 font-bold text-sm text-cyan-300">
+                                    ${hintMsg}
+                                </div>
+                                <div class="flex gap-2 justify-center">
+                                    <input type="number" id="vault-input" min="10" max="99" placeholder="10-99" class="w-32 text-center font-arcade text-2xl py-3 rounded-xl bg-slate-950 border border-purple-500 text-white focus:outline-none">
+                                    <button id="vault-btn" class="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 font-bold text-sm text-white cursor-pointer">Test</button>
+                                </div>
+                            </div>
+                        `;
+                        const inp = document.getElementById('vault-input');
+                        inp.focus();
+
+                        const tryCode = () => {
+                            const val = parseInt(inp.value, 10);
+                            if (isNaN(val)) return;
+                            if (val === secretCode) {
+                                handleMinigameWin(game, `(Code: ${secretCode})`);
+                                return;
+                            }
+                            attemptsLeft--;
+                            if (attemptsLeft <= 0) {
+                                handleMinigameLoss(game, `Geen pogingen meer! De kluiscode was ${secretCode}.`);
+                                return;
+                            }
+                            hintMsg = val < secretCode
+                                ? `⬆️ HOGER dan ${val}! (${attemptsLeft} pogingen over)`
+                                : `⬇️ LAGER dan ${val}! (${attemptsLeft} pogingen over)`;
+                            renderVault();
+                        };
+
+                        document.getElementById('vault-btn').onclick = tryCode;
+                        inp.onkeydown = (e) => { if (e.key === 'Enter') tryCode(); };
+                    }
+                    renderVault();
+                    break;
+                }
+
+                // =============================================================
+                // 9) DOELWIT-SNIPER (Raak 6 bewegende doelwitten binnen 8s!)
+                // =============================================================
+                case "target_sniper": {
+                    let hits = 0;
+                    const targetHits = 6;
+                    let activeCell = 0;
+                    startArenaCountdown(8, game);
+
+                    container.innerHTML = `
+                        <div class="w-full space-y-4">
+                            <div class="flex justify-between text-xs font-bold">
+                                <span class="text-slate-400">Schiet ${targetHits} doelwitten binnen 8 seconden!</span>
+                                <span id="sniper-score" class="text-emerald-400">0 / ${targetHits}</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2.5">
+                                ${Array.from({ length: 9 }, (_, i) => `
+                                    <button data-cell="${i}" class="sniper-cell h-20 rounded-xl bg-slate-950 border border-slate-800 text-3xl flex items-center justify-center transition cursor-pointer"></button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                    const cells = container.querySelectorAll('.sniper-cell');
+                    function jumpTarget() {
+                        cells.forEach(c => { c.textContent = ""; c.classList.remove('bg-rose-500/20', 'border-rose-400'); });
+                        activeCell = randInt(0, 8);
+                        cells[activeCell].textContent = "🎯";
+                        cells[activeCell].classList.add('bg-rose-500/20', 'border-rose-400');
+                    }
+                    jumpTarget();
+                    const jumpTimer = setInterval(jumpTarget, 850);
+                    activeModalCleanup = () => clearInterval(jumpTimer);
+
+                    cells.forEach(cell => {
+                        cell.onclick = () => {
+                            if (parseInt(cell.dataset.cell, 10) === activeCell) {
+                                hits++;
+                                document.getElementById('sniper-score').textContent = `${hits} / ${targetHits}`;
+                                if (hits >= targetHits) handleMinigameWin(game);
+                                else jumpTarget();
+                            }
+                        };
+                    });
+                    break;
+                }
+
+                // =============================================================
+                // 10) PATROONZOEKER / ODD-ONE-OUT (2 rondes binnen 8 seconden)
+                // =============================================================
+                case "odd_one_out": {
+                    let round = 1;
+                    const totalRounds = 2;
+                    startArenaCountdown(8, game);
+
+                    const pairs = [
+                        ["😀", "😃"], ["🍎", "🍅"], ["⚽", "🏀"], ["💎", "💠"],
+                        ["🚀", "🛸"], ["🐱", "🐯"], ["🍀", "☘️"], ["🌙", "🌛"]
+                    ];
+
+                    function renderOddGrid() {
+                        const pair = pairs[randInt(0, pairs.length - 1)];
+                        const oddIdx = randInt(0, 15);
+                        container.innerHTML = `
+                            <div class="w-full space-y-3">
+                                <div class="flex justify-between text-xs font-bold">
+                                    <span class="text-slate-400">Vind het afwijkende symbool!</span>
+                                    <span class="text-cyan-300">Ronde ${round} / ${totalRounds}</span>
+                                </div>
+                                <div class="grid grid-cols-4 gap-2">
+                                    ${Array.from({ length: 16 }, (_, i) => `
+                                        <button data-idx="${i}" class="odd-btn py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-2xl cursor-pointer transition">
+                                            ${i === oddIdx ? pair[1] : pair[0]}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                        container.querySelectorAll('.odd-btn').forEach(btn => {
+                            btn.onclick = () => {
+                                if (parseInt(btn.dataset.idx, 10) === oddIdx) {
+                                    if (round >= totalRounds) handleMinigameWin(game);
+                                    else {
+                                        round++;
+                                        renderOddGrid();
+                                    }
+                                } else {
+                                    handleMinigameLoss(game, "Dat was niet het afwijkende icoon!");
+                                }
+                            };
+                        });
+                    }
+                    renderOddGrid();
+                    break;
+                }
+
+                // =============================================================
+                // 11) BOM ONTMANTELEN (Knip 3 draden in opgegeven volgorde + 9s)
+                // =============================================================
+                case "bomb_defusal": {
+                    const wires = shuffleArray([
+                        { id: "ROOD", label: "Rode Draad", bg: "bg-rose-600" },
+                        { id: "BLAUW", label: "Blauwe Draad", bg: "bg-blue-600" },
+                        { id: "GEEL", label: "Gele Draad", bg: "bg-amber-500" }
+                    ]);
+                    const targetOrder = shuffleArray(wires.map(w => w.id));
+                    let step = 0;
+                    startArenaCountdown(9, game);
+
+                    container.innerHTML = `
+                        <div class="w-full space-y-4">
+                            <div class="text-xs text-slate-300">
+                                Knip de draden door in deze exacte volgorde:<br>
+                                <strong class="font-arcade text-sm text-amber-300">${targetOrder.join(" ➔ ")}</strong>
+                            </div>
+                            <div class="space-y-2.5">
+                                ${wires.map(w => `
+                                    <button data-wire="${w.id}" class="defuse-btn w-full py-3.5 rounded-xl ${w.bg} font-bold text-sm text-white shadow transition cursor-pointer">
+                                        ✂️ Knip ${w.label}
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                    container.querySelectorAll('.defuse-btn').forEach(btn => {
+                        btn.onclick = () => {
+                            const id = btn.dataset.wire;
+                            if (id === targetOrder[step]) {
+                                btn.disabled = true;
+                                btn.className = "w-full py-3.5 rounded-xl bg-slate-800 text-emerald-400 font-bold text-sm border border-emerald-500/40";
+                                btn.textContent = `✓ ${id} doorgeknipt`;
+                                step++;
+                                if (step >= targetOrder.length) handleMinigameWin(game);
+                            } else {
+                                handleMinigameLoss(game, `BOEM! Je moest eerst ${targetOrder[step]} doorknippen!`);
+                            }
+                        };
+                    });
+                    break;
+                }
+
+                // =============================================================
+                // 12) BLACKJACK 21 DUEL TEGEN DE DEALER
+                // =============================================================
+                case "blackjack_21":
+                default: {
+                    function drawCard() {
+                        const vals = [2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 11];
+                        return vals[randInt(0, vals.length - 1)];
+                    }
+                    function calcScore(cards) {
+                        let sum = cards.reduce((a, b) => a + b, 0);
+                        let aces = cards.filter(c => c === 11).length;
+                        while (sum > 21 && aces > 0) {
+                            sum -= 10;
+                            aces--;
+                        }
+                        return sum;
+                    }
+
+                    const playerCards = [drawCard(), drawCard()];
+                    const dealerCards = [drawCard(), drawCard()];
+
+                    function renderBlackjack() {
+                        const pScore = calcScore(playerCards);
+                        if (pScore > 21) {
+                            handleMinigameLoss(game, `Je ging over de 21 heen (${pScore} punten)!`);
+                            return;
+                        }
+
+                        container.innerHTML = `
+                            <div class="w-full space-y-5">
+                                <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
+                                    <div class="text-[11px] text-slate-400 uppercase">Dealer Kaart</div>
+                                    <div class="font-arcade font-bold text-xl text-rose-400 mt-1">[ ${dealerCards[0]} ] [ ? ]</div>
+                                </div>
+                                <div class="bg-slate-950 p-4 rounded-2xl border border-purple-500/40">
+                                    <div class="text-[11px] text-slate-400 uppercase">Jouw Hand (${pScore} punten)</div>
+                                    <div class="font-arcade font-black text-2xl text-emerald-400 mt-1">${playerCards.map(c => `[ ${c} ]`).join(' ')}</div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button id="bj-hit" class="py-3.5 rounded-xl bg-purple-600 hover:bg-purple-500 font-bold text-sm text-white cursor-pointer">
+                                        🃏 Kaart Nemen
+                                    </button>
+                                    <button id="bj-stand" class="py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-sm text-white cursor-pointer">
+                                        ✋ Passen
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+
+                        document.getElementById('bj-hit').onclick = () => {
+                            playerCards.push(drawCard());
+                            renderBlackjack();
+                        };
+
+                        document.getElementById('bj-stand').onclick = () => {
+                            while (calcScore(dealerCards) < 17) {
+                                dealerCards.push(drawCard());
+                            }
+                            const finalP = calcScore(playerCards);
+                            const finalD = calcScore(dealerCards);
+                            if (finalD > 21 || finalP >= finalD) {
+                                handleMinigameWin(game, `(Jij: ${finalP} vs Dealer: ${finalD})`);
+                            } else {
+                                handleMinigameLoss(game, `Dealer wint met ${finalD} tegen jouw ${finalP}.`);
+                            }
+                        };
+                    }
+                    renderBlackjack();
+                    break;
+                }
+            }
+        }
+
+        // =========================================================================
+        // 15. TOAST NOTIFICATIES & RESET MODAL
+        // =========================================================================
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let colors = "bg-slate-900 border-slate-700 text-white";
+            let icon = "fa-circle-info text-cyan-400";
+            if (type === "success") {
+                colors = "bg-emerald-950/95 border-emerald-500/60 text-emerald-100";
+                icon = "fa-circle-check text-emerald-400";
+            } else if (type === "warning") {
+                colors = "bg-amber-950/95 border-amber-500/60 text-amber-100";
+                icon = "fa-triangle-exclamation text-amber-400";
+            }
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-md text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmReset() {
+            state = {
+                ...DEFAULT_STATE,
+                vipUpgrades: { ...DEFAULT_STATE.vipUpgrades }
+            };
+            saveState();
+            closeResetModal();
+            updateAllUI();
+            showToast("Account opnieuw gestart op Gratis met €10 startgeld!", "info");
+        }
+
+        // =========================================================================
+        // 16. INITIALISATIE
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            checkLoanAndBanStatus();
+            updateAllUI();
+        });
+    </script>
+</body>
+</html>
